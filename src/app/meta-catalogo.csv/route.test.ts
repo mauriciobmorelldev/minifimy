@@ -49,7 +49,7 @@ it("uses the Black Friday amount and gives Meta a scheduled end date", async () 
   const [header, row] = (await response.text()).split("\r\n");
   expect(getStoreProductsForMetaFeed).toHaveBeenLastCalledWith("black-friday");
   expect(header).toContain("sale_price,sale_price_effective_date");
-  expect(row).toContain('"6875.25 ARS","2026-11-26T03:00+0000/2026-11-30T03:00+0000"');
+  expect(row).toContain('"6875.25 ARS","2026-11-26T03:00+0000/2026-12-03T03:00+0000"');
 });
 
 it("returns a retryable error when WooCommerce is unavailable", async () => {

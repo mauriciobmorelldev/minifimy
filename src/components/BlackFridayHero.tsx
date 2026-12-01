@@ -15,7 +15,7 @@ export function BlackFridayHero() {
           </div>
           <div className={styles.heroCopy}>
             <h1 id="black-friday-title" className={styles.campaignTitle}>Black <span className={styles.campaignRibbon}>Friday</span></h1>
-            <p>Del 26 al 29 de noviembre</p>
+            <p>Hasta el miércoles 2 de diciembre</p>
             <Link href="/catalogo">Ver catálogo <CampaignArrow /></Link>
           </div>
         </div>

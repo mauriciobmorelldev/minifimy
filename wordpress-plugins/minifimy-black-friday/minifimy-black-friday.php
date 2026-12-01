@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MiniFimy - Black Friday 2026
  * Description: Aplica 50% sobre el precio de lista por transferencia o efectivo durante la campaña.
- * Version: 1.0.0
+ * Version: 1.0.1
  */
 
 if (!defined('ABSPATH')) {
@@ -15,7 +15,7 @@ final class Minifimy_Black_Friday_2026 {
 
     public static function init(): void {
         $now = time();
-        if ($now < strtotime('2026-11-25T18:00:00-03:00') || $now >= strtotime('2026-11-30T00:00:00-03:00')) {
+        if ($now < strtotime('2026-11-25T18:00:00-03:00') || $now >= strtotime('2026-12-03T00:00:00-03:00')) {
             return;
         }
 
