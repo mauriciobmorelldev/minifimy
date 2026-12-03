@@ -91,7 +91,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
       ...getSort(getParam(query, "orden")),
     }),
     getStoreProductFilters({ category: category.id, ageGroup, audience }),
-    campaignActive ? getBlackFridayCatalogOffer(scope, categories) : undefined,
+    getBlackFridayCatalogOffer(scope, categories),
   ]);
 
   return (
@@ -115,7 +115,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
         totalPages={collection.totalPages}
         currentPage={collection.page}
         perPage={collection.perPage}
-        campaignBanner={campaignActive ? { title: category.name, offer: campaignOffer } : undefined}
+        campaignBanner={{ active: campaignActive, title: category.name, offer: campaignOffer }}
       />
     </>
   );

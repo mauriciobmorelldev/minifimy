@@ -8,10 +8,10 @@ export function BlackFridayBenefitRail({ children }: { children: ReactNode }) {
   const [atShipping, setAtShipping] = useState(false);
 
   return (
-    <section className={styles.rail} aria-label="Beneficios de Black Friday">
+    <section className={styles.rail} aria-label="Beneficios de compra">
       <div
         ref={track}
-        id="black-friday-benefits"
+        id="store-benefits-carousel"
         className={styles.track}
         onScroll={({ currentTarget }) => {
           const { scrollLeft, scrollWidth, clientWidth } = currentTarget;
@@ -21,10 +21,10 @@ export function BlackFridayBenefitRail({ children }: { children: ReactNode }) {
         {children}
       </div>
       <div className={styles.railControls} aria-label="Elegí un beneficio">
-        <button type="button" aria-pressed={!atShipping} aria-controls="black-friday-benefits" onClick={() => track.current?.scrollTo({ left: 0 })}>
+        <button type="button" aria-pressed={!atShipping} aria-controls="store-benefits-carousel" onClick={() => track.current?.scrollTo({ left: 0 })}>
           Pago
         </button>
-        <button type="button" aria-pressed={atShipping} aria-controls="black-friday-benefits" onClick={() => track.current?.scrollTo({ left: track.current.scrollWidth })}>
+        <button type="button" aria-pressed={atShipping} aria-controls="store-benefits-carousel" onClick={() => track.current?.scrollTo({ left: track.current.scrollWidth })}>
           Envíos
         </button>
       </div>

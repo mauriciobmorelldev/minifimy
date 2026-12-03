@@ -42,16 +42,16 @@ export const metadata: Metadata = {
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const preview = process.env.NODE_ENV === "development" ? await searchParams : {};
-  const campaignActive = isBlackFridayActive();
-  const campaign = preview.black === "oliva" || (campaignActive && preview.black !== "off");
+  const campaign = isBlackFridayActive();
+  const showPromos = preview.black !== "off";
   const newsletterUrl = getWordPressNewsletterUrl();
   const [home, featured, newestProducts, filterOptions, opportunityProducts, saleProducts] = await Promise.all([
     getHomeContent(),
-    campaign ? [] : getFeaturedStoreProducts(),
-    campaign ? [] : getNewestStoreProducts(15),
-    campaign ? undefined : getStoreProductFilters(),
-    campaign ? [] : getStoreProductsByCategory("ultimas-oportunidades"),
-    campaign && campaignActive ? getBlackFridaySaleProducts() : { flashSale: [], combosSale: [], categoryOffers: [] },
+    showPromos ? [] : getFeaturedStoreProducts(),
+    showPromos ? [] : getNewestStoreProducts(15),
+    showPromos ? undefined : getStoreProductFilters(),
+    showPromos ? [] : getStoreProductsByCategory("ultimas-oportunidades"),
+    showPromos ? getBlackFridaySaleProducts(campaign) : { flashSale: [], combosSale: [], categoryOffers: [] },
   ]);
   const inStockOpportunityProducts = opportunityProducts.filter(productIsInStock).slice(0, 8);
   const taggedHero = pickProductsByTags(featured, ["home-fimy"], [])[0];
@@ -66,24 +66,25 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const opening = campaign ? getStorePreviewConfig()?.opensAt : undefined;
   return (
     <main
-      data-black-friday={campaign ? "true" : undefined}
-      className={`minifimy-story overflow-hidden bg-background ${campaign ? "pt-[3.25rem] lg:pt-12" : "pt-20"}`}
+      data-black-friday={showPromos && campaign ? "true" : undefined}
+      data-storefront-promos={showPromos && !campaign ? "true" : undefined}
+      className={`minifimy-story overflow-hidden bg-background ${showPromos ? "pt-[3.25rem] lg:pt-12" : "pt-20"}`}
     >
-      {campaign ? (
+      {showPromos ? (
         <>
           {opening !== undefined && isOpeningRevealWindow(opening) && <CampaignOpeningReveal opensAt={opening} />}
-          <BlackFridayHero />
-          <BlackFridayProducts {...saleProducts} />
+          <BlackFridayHero campaign={campaign} />
+          <BlackFridayProducts {...saleProducts} campaign={campaign} />
         </>
       ) : <HomeHeroCarousel />}
 
-      {!campaign && filterOptions && <HomeAgeFilter sizes={filterOptions.sizes} />}
+      {!showPromos && filterOptions && <HomeAgeFilter sizes={filterOptions.sizes} />}
 
-      {!campaign && <HomeOpportunities products={inStockOpportunityProducts} />}
+      {!showPromos && <HomeOpportunities products={inStockOpportunityProducts} />}
 
-      {!campaign && <NewArrivalsCarousel products={newestProducts} />}
+      {!showPromos && <NewArrivalsCarousel products={newestProducts} />}
 
-      {!campaign && <section className="relative mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-10">
+      {!showPromos && <section className="relative mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-10">
         <ScrollReveal className="mb-10 flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div className="max-w-xl space-y-3">
             <span className="chip">{home.featuredSectionKicker}</span>

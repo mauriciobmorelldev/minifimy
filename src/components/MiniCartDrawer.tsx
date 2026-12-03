@@ -196,7 +196,7 @@ export function MiniCartDrawer({ open, onClose, campaignPreview, localPreviewCar
                   </div>
                 </article>
               ))}
-              {open && campaignPreview && <MiniCartRecommendations onClose={onClose} />}
+              {open && <MiniCartRecommendations onClose={onClose} />}
             </div>
 
             {items.length > 0 && <footer className="shrink-0 border-t border-outline-variant/30 bg-white/72 px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">

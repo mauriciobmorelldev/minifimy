@@ -5,17 +5,19 @@ import { CampaignArrow } from "@/components/CampaignArrow";
 import { BLACK_FRIDAY_CATEGORY_IMAGES, BLACK_FRIDAY_DISCOUNT, BLACK_FRIDAY_INSTALLMENTS, formatBlackFridayPrice, LOCAL_SHIPPING_GOAL, NATIONAL_SHIPPING_GOAL } from "@/lib/black-friday";
 import styles from "./BlackFridayHero.module.css";
 
-export function BlackFridayHero() {
+export function BlackFridayHero({ campaign }: { campaign: boolean }) {
   return (
-    <section className={styles.shell} aria-labelledby="black-friday-title">
+    <section className={styles.shell} aria-labelledby="home-promo-title">
       <div className={styles.campaign}>
         <div className={`${styles.hero} ${styles.campaignSurface}`}>
           <div className={styles.heroPhoto}>
             <Image src="/brand/hero/home-banner-3.jpeg" alt="" fill unoptimized preload />
           </div>
           <div className={styles.heroCopy}>
-            <h1 id="black-friday-title" className={styles.campaignTitle}>Black <span className={styles.campaignRibbon}>Friday</span></h1>
-            <p>Hasta el miércoles 2 de diciembre</p>
+            <h1 id="home-promo-title" className={styles.campaignTitle}>
+              {campaign ? <>Black <span className={styles.campaignRibbon}>Friday</span></> : <>Mini ropa, <span className={styles.campaignRibbon}>maxi amor</span></>}
+            </h1>
+            <p>{campaign ? "Hasta el miércoles 2 de diciembre" : "Prendas para cada etapa"}</p>
             <Link href="/catalogo">Ver catálogo <CampaignArrow /></Link>
           </div>
         </div>
@@ -23,19 +25,28 @@ export function BlackFridayHero() {
           <article className={`${styles.benefit} ${styles.paymentBanner}`} aria-label="Medios de pago">
             <div className={styles.benefitLead}>
               <span>Hasta</span>
-              <strong>{BLACK_FRIDAY_DISCOUNT}%</strong>
+              <strong>{campaign ? BLACK_FRIDAY_DISCOUNT : 30}%</strong>
               <span>de descuento</span>
             </div>
             <div className={styles.benefitDetails}>
               <p>Pagando por <b>transferencia</b></p>
-              <p>Hasta <b>{BLACK_FRIDAY_INSTALLMENTS} cuotas</b> sin interés</p>
+              <p>Hasta <b>{campaign ? BLACK_FRIDAY_INSTALLMENTS : 3} cuotas</b> sin interés</p>
             </div>
           </article>
-          <article className={`${styles.benefit} ${styles.shippingBanner}`} aria-label="Envíos gratis">
-            <p className={styles.benefitLead}><span>Envío</span> <strong>gratis</strong></p>
+          <article className={`${styles.benefit} ${styles.shippingBanner}`} aria-label="Envíos">
+            <p className={styles.benefitLead}><span>{campaign ? "Envío" : "Envíos a"}</span> <strong>{campaign ? "gratis" : "todo el país"}</strong></p>
             <div className={styles.benefitDetails}>
-              <p>Corrientes Capital <b>desde {formatBlackFridayPrice(LOCAL_SHIPPING_GOAL)}</b></p>
-              <p>Todo el país <b>desde {formatBlackFridayPrice(NATIONAL_SHIPPING_GOAL)}</b></p>
+              {campaign ? (
+                <>
+                  <p>Corrientes Capital <b>desde {formatBlackFridayPrice(LOCAL_SHIPPING_GOAL)}</b></p>
+                  <p>Todo el país <b>desde {formatBlackFridayPrice(NATIONAL_SHIPPING_GOAL)}</b></p>
+                </>
+              ) : (
+                <>
+                  <p>Correo Argentino <b>a domicilio o sucursal</b></p>
+                  <p>Entrega en <b>Corrientes Capital</b></p>
+                </>
+              )}
             </div>
           </article>
         </BlackFridayBenefitRail>

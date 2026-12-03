@@ -72,7 +72,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
       ...getSort(getParam(params, "orden")),
     }),
     getStoreProductFilters({ ageGroup, audience }),
-    campaignActive ? getBlackFridayCatalogOffer(scope, categories) : undefined,
+    getBlackFridayCatalogOffer(scope, categories),
   ]);
 
   return (
@@ -96,10 +96,10 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         totalPages={collection.totalPages}
         currentPage={collection.page}
         perPage={collection.perPage}
-        campaignBanner={campaignActive ? {
+        campaignBanner={{ active: campaignActive,
           title: (search && campaignCategorySearches.get(search.toLowerCase())) || (audience && campaignAudienceNames[audience]) || "Catálogo",
           offer: campaignOffer,
-        } : undefined}
+        }}
       />
     </Suspense>
   );

@@ -4,35 +4,36 @@ import type { ReactNode } from "react";
 import { ProductCard } from "@/components/ProductCard";
 import { CampaignArrow } from "@/components/CampaignArrow";
 import { FlashSaleCountdown } from "@/components/FlashSaleCountdown";
-import { formatBlackFridayPrice, getBlackFridayPrice } from "@/lib/black-friday";
+import { formatBlackFridayPrice } from "@/lib/black-friday";
 import { campaignEndsAt } from "@/lib/black-friday-server";
-import type { CategoryOffer } from "@/lib/black-friday-products";
+import { getHomeOfferPrice, type CategoryOffer } from "@/lib/black-friday-products";
 import type { Product } from "@/models/product";
 import styles from "./BlackFridayHero.module.css";
 
-function SaleShelf({ id, title, emphasis, products, emptyMessage, countdown }: {
+function SaleShelf({ id, title, emphasis, products, emptyMessage, countdown, campaign }: {
   id: string;
   title: string;
-  emphasis: string;
+  emphasis?: string;
   products: Product[];
   emptyMessage?: string;
   countdown?: ReactNode;
+  campaign: boolean;
 }) {
   const first = products[0];
-  const price = first && getBlackFridayPrice(first.price, first.prices);
+  const price = first && getHomeOfferPrice(first, campaign);
   if (!price && !emptyMessage) return null;
 
   return (
     <section className={styles.flashSale} aria-labelledby={id}>
       <div className={styles.flashHeading}>
         {countdown}
-        <h2 id={id}>{title} <em>{emphasis}</em></h2>
+        <h2 id={id}>{title}{emphasis && <> <em>{emphasis}</em></>}</h2>
         <div className={styles.flashPrice}>
           {price ? (
             <>
               <span>Desde</span>
-              <strong>{formatBlackFridayPrice(price.final)}</strong>
-              <span>Por transferencia</span>
+              <strong>{formatBlackFridayPrice(price)}</strong>
+              {(campaign || first?.prices?.discount) && <span>Por transferencia</span>}
             </>
           ) : <strong><span className="sr-only">Precio no disponible</span><span aria-hidden="true">—</span></strong>}
         </div>
@@ -55,19 +56,21 @@ function SaleShelf({ id, title, emphasis, products, emptyMessage, countdown }: {
   );
 }
 
-export function BlackFridayProducts({ flashSale, combosSale, categoryOffers }: {
+export function BlackFridayProducts({ flashSale, combosSale, categoryOffers, campaign }: {
   flashSale: Product[];
   combosSale: Product[];
   categoryOffers: CategoryOffer[];
+  campaign: boolean;
 }) {
   return (
     <div className={styles.catalogue}>
       <SaleShelf
         id="campaign-flash-sale"
-        title="Flash"
-        emphasis="Sale"
+        title={campaign ? "Flash" : "Precios especiales"}
+        emphasis={campaign ? "Sale" : undefined}
         products={flashSale}
-        countdown={<FlashSaleCountdown endsAt={campaignEndsAt} />}
+        campaign={campaign}
+        countdown={campaign ? <FlashSaleCountdown endsAt={campaignEndsAt} /> : undefined}
       />
       {categoryOffers.length > 0 && (
         <nav className={`${styles.collections} ${styles.categoryOffers}`} aria-label="Precios por categoría">
@@ -88,8 +91,9 @@ export function BlackFridayProducts({ flashSale, combosSale, categoryOffers }: {
       <SaleShelf
         id="campaign-combos-sale"
         title="Combos"
-        emphasis="Black"
+        emphasis={campaign ? "Black" : undefined}
         products={combosSale}
+        campaign={campaign}
         emptyMessage="Todavía no hay combos disponibles."
       />
       <nav className={styles.moreCategories} aria-label="Más categorías">

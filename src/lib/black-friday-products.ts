@@ -3,6 +3,11 @@ import { productIsInStock, variantIsInStock } from "@/lib/product-stock";
 import { getStoreCategories, getStoreProductCollection, type StoreProductQuery } from "@/lib/woocommerce";
 import type { Category, Product } from "@/models/product";
 
+export function getHomeOfferPrice(product: Product, campaign: boolean) {
+  if (campaign) return getBlackFridayPrice(product.price, product.prices)?.final;
+  return product.prices?.discount ?? product.prices?.list ?? product.price;
+}
+
 const comboSlugs = new Set(["combo", "combos"]);
 const featuredFlashSaleSlugs = new Set([
   "babucha-bati-frisada",
@@ -81,7 +86,7 @@ export async function getBlackFridayCatalogOffer(scope: CampaignCatalogScope, ca
   return cheapest;
 }
 
-export async function getBlackFridaySaleProducts() {
+export async function getBlackFridaySaleProducts(campaign = true) {
   const [categories, products] = await Promise.all([
     getStoreCategories(),
     getCampaignProducts(),
@@ -94,8 +99,8 @@ export async function getBlackFridaySaleProducts() {
   const ranked = products
     .flatMap((product) => {
       if (!productIsInStock(product)) return [];
-      const price = getBlackFridayPrice(product.price, product.prices);
-      return price ? [{ product, price: price.final }] : [];
+      const price = getHomeOfferPrice(product, campaign);
+      return price && price > 0 ? [{ product, price }] : [];
     })
     .sort((a, b) => a.price - b.price || a.product.name.localeCompare(b.product.name, "es"));
 

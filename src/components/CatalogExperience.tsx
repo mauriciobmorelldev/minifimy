@@ -3,7 +3,7 @@
 import { resolveCatalogAge } from "@/lib/catalog-age";
 import { groupSizesByLabel } from "@/lib/catalog-taxonomy";
 import { parseProductAudience } from "@/lib/catalog-audience";
-import { BLACK_FRIDAY_INSTALLMENTS, formatBlackFridayInstallment } from "@/lib/black-friday";
+import { BLACK_FRIDAY_INSTALLMENTS, formatBlackFridayPrice } from "@/lib/black-friday";
 import Image from "next/image";
 import { useEffect, useState, useTransition } from "react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
@@ -24,7 +24,7 @@ interface CatalogExperienceProps {
   totalPages: number;
   currentPage: number;
   perPage: number;
-  campaignBanner?: { title: string; offer?: { cardPrice: number; image?: string } };
+  campaignBanner?: { active: boolean; title: string; offer?: { cardPrice: number; image?: string } };
 }
 
 function formatPrice(value: number) {
@@ -145,6 +145,7 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
       ? "/brand/black-friday/catalogo-nino.jpg"
       : campaignBanner.offer?.image
     : undefined;
+  const installments = campaignBanner?.active ? BLACK_FRIDAY_INSTALLMENTS : 3;
 
   return (
     <main data-campaign-catalog={campaignBanner ? true : undefined} className="mobile-soft-page relative overflow-hidden bg-[#fff8ef] pb-16 pt-24 md:pb-20">
@@ -154,7 +155,7 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
 
       <section className="relative mx-auto max-w-7xl px-4 md:px-6">
         <ScrollReveal>
-          <div className={campaignBanner ? `${styles.banner} ${campaignStyles.campaignSurface}` : "catalog-hero relative overflow-hidden rounded-[1.8rem] bg-[#efe4d0] px-4 py-6 shadow-soft md:rounded-[2.4rem] md:px-10 md:py-12"}>
+          <div data-storefront-promos={campaignBanner && !campaignBanner.active ? true : undefined} className={campaignBanner ? `${styles.banner} ${campaignStyles.campaignSurface}` : "catalog-hero relative overflow-hidden rounded-[1.8rem] bg-[#efe4d0] px-4 py-6 shadow-soft md:rounded-[2.4rem] md:px-10 md:py-12"}>
             {campaignPhoto && (
               <div className={styles.photo}>
                 <Image src={campaignPhoto} alt="" fill sizes="(min-width: 768px) 760px, 360px" />
@@ -165,11 +166,11 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
                 {campaignBanner ? (
                   <div className={styles.headline}>
                     <h1 className={campaignStyles.campaignTitle}>{campaignBanner.title}</h1>
-                    <span className={`${campaignStyles.campaignRibbon} ${styles.ribbon}`}>Black Friday</span>
+                    {campaignBanner.active && <span className={`${campaignStyles.campaignRibbon} ${styles.ribbon}`}>Black Friday</span>}
                     {campaignBanner.offer && (
                       <p className={styles.installments}>
-                        Desde <strong>{formatBlackFridayInstallment(campaignBanner.offer.cardPrice)}</strong> por cuota
-                        <span>En {BLACK_FRIDAY_INSTALLMENTS} cuotas sin interés con tarjeta</span>
+                        Desde <strong>{formatBlackFridayPrice(campaignBanner.offer.cardPrice / installments)}</strong> por cuota
+                        <span>Hasta {installments} cuotas sin interés con tarjeta</span>
                       </p>
                     )}
                   </div>

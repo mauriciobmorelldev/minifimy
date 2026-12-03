@@ -67,6 +67,15 @@
   object-position: 33% center;
 }
 
+.banner:global([data-storefront-promos]) .installments,
+.banner:global([data-storefront-promos]) .installments span {
+  color: #455435;
+}
+
+.banner:global([data-storefront-promos]) .photo {
+  border-left-color: #bcc9a6;
+}
+
 @media (min-width: 768px) {
   .banner:has(.photo) .content {
     width: 60%;

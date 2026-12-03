@@ -448,6 +448,122 @@
   row-gap: clamp(3px, 1vw, 8px);
 }
 
+:global([data-storefront-promos]) :is(.shell, .catalogue),
+:global([data-storefront-promos]).campaignSurface {
+  --ink: #35452b;
+  --paper: #fffaf1;
+  --edge: #dcdcc9;
+  --accent: #52653d;
+}
+
+:global([data-storefront-promos]) .campaignSurface,
+:global([data-storefront-promos]).campaignSurface {
+  background: #e1e7d4;
+  color: var(--ink);
+}
+
+:global([data-storefront-promos]) .heroPhoto {
+  border-left-color: #bcc9a6;
+}
+
+:global([data-storefront-promos]) .campaignTitle,
+:global([data-storefront-promos]).campaignSurface .campaignTitle {
+  line-height: 0.98;
+  letter-spacing: -0.042em;
+  text-transform: none;
+}
+
+:global([data-storefront-promos]) .hero .campaignTitle {
+  font-size: clamp(1.65rem, 9.7cqi, 4.2rem);
+}
+
+:global([data-storefront-promos]) .campaignRibbon {
+  margin-left: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--accent);
+  clip-path: none;
+  font-style: normal;
+}
+
+:global([data-storefront-promos]) .heroCopy p {
+  color: #455435;
+}
+
+:global([data-storefront-promos]) .heroCopy a {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fffaf1;
+}
+
+:global([data-storefront-promos]) .heroCopy a:hover {
+  background: #465932;
+}
+
+:global([data-storefront-promos]) .heroCopy a:focus-visible {
+  outline-color: var(--accent);
+}
+
+:global([data-storefront-promos]) .paymentBanner {
+  --detail-line: #cbd4b7;
+  background: linear-gradient(140deg, #e5eadb, #d1dcbd);
+  color: var(--ink);
+}
+
+:global([data-storefront-promos]) .paymentBanner .benefitLead strong {
+  color: var(--accent);
+  text-shadow: none;
+}
+
+:global([data-storefront-promos]) .shippingBanner {
+  --detail-line: #ccc2a8;
+  background: #f0e7d1;
+}
+
+:global([data-storefront-promos]) .shippingBanner .benefitLead strong {
+  font-size: clamp(1.3rem, 7.5cqi, 2.85rem);
+  line-height: 1;
+}
+
+:global([data-storefront-promos]) .flashSale {
+  --shelf-base: #34472b;
+  --shelf-highlight: #52653d;
+  border-color: var(--shelf-base);
+  background: radial-gradient(ellipse at 0% 0%, var(--shelf-highlight), var(--shelf-base) 72%);
+}
+
+:global([data-storefront-promos]) .flashSale[aria-labelledby="campaign-combos-sale"] {
+  --shelf-base: #353e2a;
+  --shelf-highlight: #626a49;
+}
+
+:global([data-storefront-promos]) .flashHeading {
+  border: 1px solid rgb(255 250 241 / 28%);
+  background: rgb(255 250 241 / 8%);
+}
+
+:global([data-storefront-promos]) .flashProducts {
+  scrollbar-color: #c5cca9 transparent;
+}
+
+:global([data-storefront-promos]) .flashSale a:focus-visible {
+  outline-color: var(--paper);
+  box-shadow: 0 0 0 2px var(--shelf-base);
+}
+
+:global([data-storefront-promos]) .flashHeading h2 {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.25rem, 5.1vw, 3.55rem);
+  line-height: 1;
+  letter-spacing: -0.06em;
+  text-transform: none;
+}
+
+:global([data-storefront-promos]) .saleEmpty {
+  background: var(--paper);
+  color: var(--ink);
+}
+
 .productGrid.flashProducts {
   grid-auto-columns: min(90%, 275px);
   gap: 12px;
