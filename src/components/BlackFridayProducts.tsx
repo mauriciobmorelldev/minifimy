@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ProductCard } from "@/components/ProductCard";
+import { HomeSaleProductGrid } from "@/components/HomeSaleProductGrid";
 import { CampaignArrow } from "@/components/CampaignArrow";
 import { FlashSaleCountdown } from "@/components/FlashSaleCountdown";
 import { formatBlackFridayPrice } from "@/lib/black-friday";
@@ -39,16 +39,7 @@ function SaleShelf({ id, title, emphasis, products, emptyMessage, countdown, cam
         </div>
       </div>
       {products.length > 0 ? (
-        <div className={`${styles.productGrid} ${styles.flashProducts}`}>
-          {products.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              compactMobile
-              sizes="(min-width: 768px) 320px, 224px"
-            />
-          ))}
-        </div>
+        <HomeSaleProductGrid id={`${id}-products`} products={products} />
       ) : (
         <p className={styles.saleEmpty}>{emptyMessage}</p>
       )}

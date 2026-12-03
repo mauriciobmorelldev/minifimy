@@ -13,10 +13,6 @@
   padding-inline: 12px;
 }
 
-.catalogue:has(.categoryOffers):has(> .flashSale[aria-labelledby="campaign-flash-sale"]):has(> .flashSale[aria-labelledby="campaign-combos-sale"]) {
-  grid-template-rows: 1fr auto 1fr auto;
-}
-
 .shell :is(a, button):focus-visible,
 .catalogue a:focus-visible {
   outline: 2px solid var(--accent);
@@ -569,6 +565,29 @@
   gap: 12px;
   scrollbar-width: thin;
   scrollbar-color: var(--accent) transparent;
+}
+
+.loadMore {
+  align-self: center;
+  min-height: 44px;
+  margin-top: clamp(12px, 2.4vw, 24px);
+  padding: 0 20px;
+  border: 1px solid var(--paper);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.loadMore:hover {
+  background: transparent;
+  color: var(--paper);
+}
+
+.loadMore:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
 }
 
 .sectionHeading {
