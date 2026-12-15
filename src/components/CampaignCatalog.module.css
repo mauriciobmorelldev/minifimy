@@ -76,6 +76,28 @@
   border-left-color: #bcc9a6;
 }
 
+:global([data-christmas-theme]) .banner:global([data-storefront-promos]) {
+  border: 1px solid #e6d5b7;
+  background: linear-gradient(115deg, var(--christmas-ivory), #e5e9d7);
+  color: var(--christmas-pine);
+}
+
+:global([data-christmas-theme]) .banner:global([data-storefront-promos]) .headline strong {
+  color: var(--christmas-berry);
+}
+
+:global([data-christmas-theme]) .banner:global([data-storefront-promos]) .photo {
+  border-left-color: var(--christmas-gold);
+}
+
+:global([data-christmas-theme]) .banner:global([data-storefront-promos]) .photo::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 82%, rgb(135 54 70 / 78%) 82% 86%, transparent 86%);
+  pointer-events: none;
+  content: "";
+}
+
 @media (min-width: 768px) {
   .banner:has(.photo) .content {
     width: 60%;

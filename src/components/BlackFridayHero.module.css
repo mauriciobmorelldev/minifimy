@@ -560,6 +560,151 @@
   color: var(--ink);
 }
 
+:global([data-christmas-theme] [data-storefront-promos]) :is(.shell, .catalogue) {
+  --paper: var(--christmas-ivory);
+  --edge: #e5d5bd;
+  --accent: var(--christmas-berry);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .hero.campaignSurface {
+  background: radial-gradient(ellipse at 8% 10%, #48644c, var(--christmas-pine) 75%);
+  color: var(--paper);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .heroPhoto {
+  border-left-color: var(--christmas-gold);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .heroPhoto::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 81%, rgb(135 54 70 / 82%) 81% 85%, transparent 85%),
+    linear-gradient(0deg, transparent 17%, rgb(135 54 70 / 82%) 17% 22%, transparent 22%);
+  pointer-events: none;
+  content: "";
+}
+
+.christmasLights {
+  position: absolute;
+  z-index: 1;
+  inset: 2px 0 auto;
+  height: 42px;
+  background: radial-gradient(ellipse 61px 28px at 58px 0, transparent 93%, #52634a 97%, transparent 101%) repeat-x 0 0 / 116px 42px;
+  pointer-events: none;
+}
+
+.christmasLights::before,
+.christmasLights::after {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  background-size: 116px 42px;
+  content: "";
+}
+
+.christmasLights::before {
+  background-image:
+    radial-gradient(ellipse 5px 6px at 23px 24px, #fff6cf 68%, #e4b16f 84%, transparent),
+    radial-gradient(ellipse 5px 6px at 93px 24px, #fff6cf 68%, #e4b16f 84%, transparent),
+    radial-gradient(circle 13px at 23px 24px, rgb(255 218 137 / 70%), transparent),
+    radial-gradient(circle 13px at 93px 24px, rgb(255 218 137 / 70%), transparent);
+}
+
+.christmasLights::after {
+  background-image:
+    radial-gradient(ellipse 5px 6px at 58px 31px, #ffe3d3 68%, #ca8178 84%, transparent),
+    radial-gradient(circle 13px at 58px 31px, rgb(239 154 140 / 68%), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .christmasLights::before {
+    animation: christmas-twinkle 3.8s ease-in-out infinite alternate;
+  }
+
+  .christmasLights::after {
+    animation: christmas-twinkle 3.8s ease-in-out -3.8s infinite alternate;
+  }
+}
+
+@keyframes christmas-twinkle {
+  from { opacity: 0.58; }
+  to { opacity: 1; }
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .heroCopy {
+  padding-block: clamp(16px, 5cqi, 34px);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .heroCopy::before {
+  width: clamp(12px, 4cqi, 22px);
+  aspect-ratio: 1;
+  background: var(--christmas-gold);
+  clip-path: polygon(50% 0%, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0% 50%, 37% 37%);
+  content: "";
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .hero .campaignTitle {
+  font-size: clamp(1.55rem, 8.7cqi, 3.9rem);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .hero .campaignRibbon {
+  color: var(--christmas-gold);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .heroCopy p {
+  color: var(--paper);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .heroCopy a {
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--christmas-pine);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .heroCopy a:hover {
+  border-color: var(--christmas-gold);
+  background: var(--christmas-gold);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .heroCopy a:focus-visible {
+  outline-color: var(--christmas-gold);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .paymentBanner {
+  --detail-line: #dcbda5;
+  background: linear-gradient(120deg, #fff6e7, #edd4c6);
+  color: #492d31;
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .shippingBanner {
+  --detail-line: #a6b098;
+  background: linear-gradient(120deg, #eef0df, #d8e0c9);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .shippingBanner .benefitLead strong,
+:global([data-christmas-theme] [data-storefront-promos]) .shippingBanner .benefitDetails b {
+  color: var(--christmas-pine);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .flashSale {
+  --shelf-base: var(--christmas-pine);
+  --shelf-highlight: #465f45;
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .flashSale[aria-labelledby="campaign-combos-sale"] {
+  --shelf-base: #612d3b;
+  --shelf-highlight: var(--christmas-berry);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .flashHeading {
+  border-color: rgb(223 180 118 / 55%);
+}
+
+:global([data-christmas-theme] [data-storefront-promos]) .flashProducts {
+  scrollbar-color: var(--christmas-gold) transparent;
+}
+
 .productGrid.flashProducts {
   grid-auto-columns: min(90%, 275px);
   gap: 12px;

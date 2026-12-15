@@ -2,22 +2,32 @@ import Image from "next/image";
 import Link from "next/link";
 import { BlackFridayBenefitRail } from "@/components/BlackFridayBenefitRail";
 import { CampaignArrow } from "@/components/CampaignArrow";
+import { isChristmasThemeActive } from "@/lib/christmas-theme";
 import { BLACK_FRIDAY_CATEGORY_IMAGES, BLACK_FRIDAY_DISCOUNT, BLACK_FRIDAY_INSTALLMENTS, formatBlackFridayPrice, LOCAL_SHIPPING_GOAL, NATIONAL_SHIPPING_GOAL } from "@/lib/black-friday";
 import styles from "./BlackFridayHero.module.css";
 
 export function BlackFridayHero({ campaign }: { campaign: boolean }) {
+  const christmas = !campaign && isChristmasThemeActive();
+
   return (
     <section className={styles.shell} aria-labelledby="home-promo-title">
       <div className={styles.campaign}>
         <div className={`${styles.hero} ${styles.campaignSurface}`}>
           <div className={styles.heroPhoto}>
             <Image src="/brand/hero/home-banner-3.jpeg" alt="" fill unoptimized preload />
+            {christmas && <span className={styles.christmasLights} aria-hidden="true" />}
           </div>
           <div className={styles.heroCopy}>
             <h1 id="home-promo-title" className={styles.campaignTitle}>
-              {campaign ? <>Black <span className={styles.campaignRibbon}>Friday</span></> : <>Mini ropa, <span className={styles.campaignRibbon}>maxi amor</span></>}
+              {campaign ? (
+                <>Black <span className={styles.campaignRibbon}>Friday</span></>
+              ) : christmas ? (
+                <>Navidad <span className={styles.campaignRibbon}>en MiniFimy</span></>
+              ) : (
+                <>Mini ropa, <span className={styles.campaignRibbon}>maxi amor</span></>
+              )}
             </h1>
-            <p>{campaign ? "Hasta el miércoles 2 de diciembre" : "Prendas para cada etapa"}</p>
+            <p>{campaign ? "Hasta el miércoles 2 de diciembre" : christmas ? "Mini ropa, maxi amor" : "Prendas para cada etapa"}</p>
             <Link href="/catalogo">Ver catálogo <CampaignArrow /></Link>
           </div>
         </div>

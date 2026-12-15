@@ -133,6 +133,46 @@
   --color-primary-fixed-dim: 237 193 204;
 }
 
+[data-christmas-theme] {
+  --christmas-pine: #263d30;
+  --christmas-berry: #873646;
+  --christmas-ivory: #fff6e7;
+  --christmas-gold: #dfb476;
+}
+
+[data-christmas-theme] [data-store-header-row] {
+  position: relative;
+  background-color: #e4e8d7;
+  box-shadow: inset 0 -1px #bc8c52;
+}
+
+[data-christmas-theme] [data-store-header-row]::after {
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 5px;
+  background:
+    radial-gradient(circle at 5px center, #aa5a58 2px, transparent 2.6px),
+    radial-gradient(circle at 27px center, #b78543 2px, transparent 2.6px),
+    radial-gradient(circle at 49px center, #546b51 2px, transparent 2.6px);
+  background-size: 66px 100%;
+  pointer-events: none;
+  content: "";
+}
+
+[data-christmas-theme] [data-store-navigation-item][aria-current="page"] {
+  color: var(--christmas-berry);
+  box-shadow: inset 0 -2px var(--christmas-berry);
+}
+
+[data-christmas-theme] [data-product-price] {
+  color: var(--christmas-berry);
+}
+
+[data-christmas-theme] [data-campaign-cta] {
+  --color-primary: 38 61 48;
+  --color-primary-dim: 29 49 37;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .cart-added-notice {
     animation: cart-added-notice-in 180ms ease-out both;
