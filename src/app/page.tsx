@@ -13,6 +13,7 @@ import { ProductPrice } from "@/components/ProductPrice";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { isBlackFridayActive } from "@/lib/black-friday-server";
 import { getBlackFridaySaleProducts } from "@/lib/black-friday-products";
+import { christmasCapsuleSlug, isChristmasThemeActive } from "@/lib/christmas-theme";
 import { getFeaturedStoreProducts, getNewestStoreProducts, getStoreProductFilters, getStoreProductsByCategory, getWordPressNewsletterUrl } from "@/lib/woocommerce";
 import { productNeedsOptions } from "@/lib/product-options";
 import { productIsInStock } from "@/lib/product-stock";
@@ -44,14 +45,16 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const preview = process.env.NODE_ENV === "development" ? await searchParams : {};
   const campaign = isBlackFridayActive();
   const showPromos = preview.black !== "off";
+  const showChristmasCapsule = showPromos && !campaign && isChristmasThemeActive();
   const newsletterUrl = getWordPressNewsletterUrl();
-  const [home, featured, newestProducts, filterOptions, opportunityProducts, saleProducts] = await Promise.all([
+  const [home, featured, newestProducts, filterOptions, opportunityProducts, saleProducts, christmasProducts] = await Promise.all([
     getHomeContent(),
     showPromos ? [] : getFeaturedStoreProducts(),
     showPromos ? [] : getNewestStoreProducts(15),
     showPromos ? undefined : getStoreProductFilters(),
     showPromos ? [] : getStoreProductsByCategory("ultimas-oportunidades"),
     showPromos ? getBlackFridaySaleProducts(campaign) : { flashSale: [], combosSale: [], categoryOffers: [] },
+    showChristmasCapsule ? getStoreProductsByCategory(christmasCapsuleSlug) : [],
   ]);
   const inStockOpportunityProducts = opportunityProducts.filter(productIsInStock).slice(0, 8);
   const taggedHero = pickProductsByTags(featured, ["home-fimy"], [])[0];
@@ -74,7 +77,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         <>
           {opening !== undefined && isOpeningRevealWindow(opening) && <CampaignOpeningReveal opensAt={opening} />}
           <BlackFridayHero campaign={campaign} />
-          <BlackFridayProducts {...saleProducts} campaign={campaign} />
+          <BlackFridayProducts {...saleProducts} campaign={campaign} christmasProducts={christmasProducts.filter(productIsInStock)} />
         </>
       ) : <HomeHeroCarousel />}
 

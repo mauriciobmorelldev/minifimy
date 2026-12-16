@@ -5,10 +5,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { MiniCartDrawer } from "@/components/MiniCartDrawer";
+import { CampaignArrow } from "@/components/CampaignArrow";
 import { ProductSearchSuggestions } from "@/components/ProductSearchSuggestions";
 import { useCart } from "@/context/cart-context";
 import { useProductSuggestions } from "@/hooks/use-product-suggestions";
 import { isStoreMenuGroupActive } from "@/lib/category-menu";
+import { christmasCapsuleLink } from "@/lib/christmas-theme";
 
 type NavLink = {
   href: string;
@@ -22,9 +24,10 @@ interface HeaderProps {
   navLinks: NavLink[];
   campaignPreview?: boolean;
   localPreviewCart?: boolean;
+  showChristmasCapsule?: boolean;
 }
 
-export function Header({ navLinks, campaignPreview, localPreviewCart }: HeaderProps) {
+export function Header({ navLinks, campaignPreview, localPreviewCart, showChristmasCapsule }: HeaderProps) {
   const { items } = useCart();
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
   const [desktopCategoriesOpen, setDesktopCategoriesOpen] = useState(false);
@@ -45,6 +48,9 @@ export function Header({ navLinks, campaignPreview, localPreviewCart }: HeaderPr
   const pathname = usePathname();
   const router = useRouter();
   const suggestions = useProductSuggestions(query, searchOpen || desktopSearchOpen, true);
+  const mobileNavLinks: NavLink[] = showChristmasCapsule
+    ? [christmasCapsuleLink, combosLink, ...navLinks.filter(({ href }) => href !== christmasCapsuleLink.href)]
+    : [combosLink, ...navLinks];
   const hiddenRoutes = ["/cargando-70", "/cargando-99"];
   const closeMobileMenu = () => {
     setMobileOpen(false);
@@ -247,6 +253,7 @@ export function Header({ navLinks, campaignPreview, localPreviewCart }: HeaderPr
               <div className="flex min-w-0 flex-1 items-center justify-center gap-1">
                 {[
                   { href: "/", label: "Inicio" },
+                  ...(showChristmasCapsule ? [christmasCapsuleLink] : []),
                   combosLink,
                   { href: "/catalogo/nueva-temporada", label: "Nueva temporada" },
                   { href: "/catalogo/ultimas-oportunidades", label: "Oportunidades" },
@@ -255,7 +262,7 @@ export function Header({ navLinks, campaignPreview, localPreviewCart }: HeaderPr
                 ].map((link) => {
                   const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
                   return (
-                    <Link key={link.href} href={link.href} data-store-navigation-item aria-current={active ? "page" : undefined} className={`inline-flex min-h-14 items-center px-4 font-headline text-xs font-bold uppercase tracking-[0.045em] transition hover:text-secondary ${active ? "text-secondary" : "text-on-surface-variant"}`}>
+                    <Link key={link.href} href={link.href} data-store-navigation-item data-christmas-capsule-link={link === christmasCapsuleLink ? "true" : undefined} aria-current={active ? "page" : undefined} className={`inline-flex min-h-14 items-center px-4 font-headline text-xs font-bold uppercase tracking-[0.045em] transition hover:text-secondary ${active ? "text-secondary" : "text-on-surface-variant"}`}>
                       {link.label}
                     </Link>
                   );
@@ -496,7 +503,7 @@ export function Header({ navLinks, campaignPreview, localPreviewCart }: HeaderPr
                 <p className="mt-1 text-xs leading-5 text-on-surface-variant">Categorías y accesos de la tienda.</p>
               </div>
               <div className="flex flex-col gap-2 font-headline text-base font-semibold text-primary">
-                {[combosLink, ...navLinks].map((link) => {
+                {mobileNavLinks.map((link) => {
                   const hasChildren = Boolean(link.children?.length);
                   const isCategoryOpen = hasChildren && mobileCategoryOpen === link.href;
                   const isActive = isStoreMenuGroupActive(link, pathname, mobileAgeContext, mobileAudienceContext);
@@ -532,6 +539,7 @@ export function Header({ navLinks, campaignPreview, localPreviewCart }: HeaderPr
                       <Link
                         href={link.href}
                         onClick={closeMobileMenu}
+                        data-christmas-capsule-link={link === christmasCapsuleLink ? "true" : undefined}
                         aria-current={pathname === link.href ? "page" : undefined}
                         className={`flex items-center justify-between rounded-[1.15rem] px-4 py-3 shadow-soft transition-colors ${pathname === link.href ? "bg-primary text-on-primary" : "bg-white text-primary"}`}
                       >
@@ -545,8 +553,19 @@ export function Header({ navLinks, campaignPreview, localPreviewCart }: HeaderPr
             </div>
           </div>
         </div>
+        {showChristmasCapsule && (
+          <Link
+            href={christmasCapsuleLink.href}
+            onClick={closeMobileMenu}
+            data-christmas-capsule-link
+            aria-current={pathname === christmasCapsuleLink.href ? "page" : undefined}
+            className="flex h-10 items-center justify-center gap-2 border-b border-[#e1c493] font-headline text-xs font-extrabold lg:hidden"
+          >
+            {christmasCapsuleLink.label} <CampaignArrow />
+          </Link>
+        )}
       </nav>
-      <div data-store-header-spacer className="h-3 lg:h-[5.5rem]" aria-hidden="true" />
+      <div data-store-header-spacer className={`${showChristmasCapsule ? "h-[3.25rem]" : "h-3"} lg:h-[5.5rem]`} aria-hidden="true" />
       <MiniCartDrawer open={miniCartOpen} onClose={() => setMiniCartOpen(false)} campaignPreview={campaignPreview} localPreviewCart={localPreviewCart} />
     </>
   );

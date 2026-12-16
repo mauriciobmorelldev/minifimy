@@ -142,8 +142,52 @@
 
 [data-christmas-theme] [data-store-header-row] {
   position: relative;
-  background-color: #e4e8d7;
-  box-shadow: inset 0 -1px #bc8c52;
+  background-color: var(--christmas-berry);
+  box-shadow: inset 0 -1px var(--christmas-gold);
+}
+
+[data-christmas-theme] [data-store-header-logo] {
+  filter: brightness(0) invert(1);
+}
+
+[data-christmas-theme] [data-store-navigation-row] {
+  background-color: #662836;
+  border-color: #dfb47655;
+}
+
+[data-christmas-theme] :is([data-store-header-account], [data-store-header-account-detail], [data-store-navigation-item]) {
+  color: var(--christmas-ivory);
+}
+
+[data-christmas-theme] [data-store-navigation-item]:is(a, button):focus-visible,
+[data-christmas-theme] [data-christmas-capsule-link]:focus-visible {
+  outline: 2px solid var(--christmas-gold);
+  outline-offset: -3px;
+}
+
+[data-christmas-theme] [data-store-navigation-item]:not([data-christmas-capsule-link]):hover {
+  color: var(--christmas-gold);
+}
+
+[data-christmas-theme] [data-christmas-capsule-link] {
+  color: #662836;
+  background-color: var(--christmas-ivory);
+  white-space: nowrap;
+}
+
+[data-christmas-theme] [data-christmas-capsule-link]:hover {
+  background-color: #f9dfb8;
+}
+
+@media (min-width: 1024px) {
+  [data-christmas-theme] a[data-store-navigation-item] {
+    padding-inline: clamp(9px, 1vw, 16px);
+  }
+
+  [data-christmas-theme] [data-store-navigation-item][data-christmas-capsule-link] {
+    min-height: 36px;
+    border-radius: 999px;
+  }
 }
 
 [data-christmas-theme] [data-store-header-row]::after {
@@ -151,17 +195,17 @@
   inset: auto 0 -2px;
   height: 5px;
   background:
-    radial-gradient(circle at 5px center, #aa5a58 2px, transparent 2.6px),
-    radial-gradient(circle at 27px center, #b78543 2px, transparent 2.6px),
-    radial-gradient(circle at 49px center, #546b51 2px, transparent 2.6px);
+    radial-gradient(circle at 5px center, #f0ac9f 2px, transparent 2.6px),
+    radial-gradient(circle at 27px center, #ffdf93 2px, transparent 2.6px),
+    radial-gradient(circle at 49px center, #d7e3c6 2px, transparent 2.6px);
   background-size: 66px 100%;
   pointer-events: none;
   content: "";
 }
 
-[data-christmas-theme] [data-store-navigation-item][aria-current="page"] {
-  color: var(--christmas-berry);
-  box-shadow: inset 0 -2px var(--christmas-berry);
+[data-christmas-theme] [data-store-navigation-item][aria-current="page"]:not([data-christmas-capsule-link]) {
+  color: var(--christmas-gold);
+  box-shadow: inset 0 -2px var(--christmas-gold);
 }
 
 [data-christmas-theme] [data-product-price] {

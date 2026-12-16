@@ -13,7 +13,7 @@ import { FeedbackProvider } from "@/context/feedback-context";
 import { buildStoreMenu } from "@/lib/category-menu";
 import { blackFridayPreview } from "@/lib/black-friday";
 import { isBlackFridayActive } from "@/lib/black-friday-server";
-import { isChristmasThemeActive } from "@/lib/christmas-theme";
+import { christmasCapsuleSlug, isChristmasThemeActive } from "@/lib/christmas-theme";
 import { getStoreCategories } from "@/lib/woocommerce";
 import { getSiteSettings } from "@/lib/wordpress";
 import { getPreviewRemainingMs, getStorePreviewConfig, hasStorePreviewAccess, previewCookie, waitingHeader } from "@/lib/store-preview-access";
@@ -133,13 +133,15 @@ export default async function RootLayout({
   const [siteSettings, storeCategories] = await Promise.all([getSiteSettings(), getStoreCategories()]);
   const mainMenu = buildStoreMenu(storeCategories);
   const campaignPreview = isBlackFridayActive();
+  const christmasTheme = !campaignPreview && isChristmasThemeActive();
+  const showChristmasCapsule = christmasTheme && storeCategories.some(({ slug }) => slug === christmasCapsuleSlug);
 
   return (
     <html lang="es" className={`${beVietnam.variable} ${plusJakarta.variable}`}>
       {googleTagHead}
       <body
         data-black-friday-theme={campaignPreview ? "true" : undefined}
-        data-christmas-theme={!campaignPreview && isChristmasThemeActive() ? "true" : undefined}
+        data-christmas-theme={christmasTheme ? "true" : undefined}
         className="min-h-screen bg-background font-body text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container"
       >
         <BlackFridayProvider active={campaignPreview}>
@@ -151,7 +153,7 @@ export default async function RootLayout({
             >
               Saltar al contenido
             </a>
-            <Header navLinks={mainMenu} campaignPreview={campaignPreview} localPreviewCart={localPreviewCart} />
+            <Header navLinks={mainMenu} campaignPreview={campaignPreview} localPreviewCart={localPreviewCart} showChristmasCapsule={showChristmasCapsule} />
             <div id="main-content">{children}</div>
             <Footer
               exploreLinks={siteSettings.footerExploreMenu.filter((item) => !isHiddenCatalogMenuItem(item.href))}

@@ -7,10 +7,11 @@ import { FlashSaleCountdown } from "@/components/FlashSaleCountdown";
 import { formatBlackFridayPrice } from "@/lib/black-friday";
 import { campaignEndsAt } from "@/lib/black-friday-server";
 import { getHomeOfferPrice, type CategoryOffer } from "@/lib/black-friday-products";
+import { christmasCapsuleLink } from "@/lib/christmas-theme";
 import type { Product } from "@/models/product";
 import styles from "./BlackFridayHero.module.css";
 
-function SaleShelf({ id, title, emphasis, products, emptyMessage, countdown, campaign }: {
+function SaleShelf({ id, title, emphasis, products, emptyMessage, countdown, campaign, categoryHref }: {
   id: string;
   title: string;
   emphasis?: string;
@@ -18,17 +19,22 @@ function SaleShelf({ id, title, emphasis, products, emptyMessage, countdown, cam
   emptyMessage?: string;
   countdown?: ReactNode;
   campaign: boolean;
+  categoryHref?: string;
 }) {
   const first = products[0];
   const price = first && getHomeOfferPrice(first, campaign);
-  if (!price && !emptyMessage) return null;
+  if (!price && !emptyMessage && !categoryHref) return null;
 
   return (
     <section className={styles.flashSale} aria-labelledby={id}>
       <div className={styles.flashHeading}>
         {countdown}
         <h2 id={id}>{title}{emphasis && <> <em>{emphasis}</em></>}</h2>
-        <div className={styles.flashPrice}>
+        {categoryHref ? (
+          <Link className={styles.capsuleLink} href={categoryHref} prefetch={false}>
+            Ver cápsula <CampaignArrow />
+          </Link>
+        ) : <div className={styles.flashPrice}>
           {price ? (
             <>
               <span>Desde</span>
@@ -36,7 +42,7 @@ function SaleShelf({ id, title, emphasis, products, emptyMessage, countdown, cam
               {(campaign || first?.prices?.discount) && <span>Por transferencia</span>}
             </>
           ) : <strong><span className="sr-only">Precio no disponible</span><span aria-hidden="true">—</span></strong>}
-        </div>
+        </div>}
       </div>
       {products.length > 0 ? (
         <HomeSaleProductGrid id={`${id}-products`} products={products} />
@@ -47,14 +53,24 @@ function SaleShelf({ id, title, emphasis, products, emptyMessage, countdown, cam
   );
 }
 
-export function BlackFridayProducts({ flashSale, combosSale, categoryOffers, campaign }: {
+export function BlackFridayProducts({ flashSale, combosSale, categoryOffers, campaign, christmasProducts }: {
   flashSale: Product[];
   combosSale: Product[];
   categoryOffers: CategoryOffer[];
   campaign: boolean;
+  christmasProducts: Product[];
 }) {
   return (
     <div className={styles.catalogue}>
+      {christmasProducts.length > 0 && (
+        <SaleShelf
+          id="christmas-capsule"
+          title={christmasCapsuleLink.label}
+          categoryHref={christmasCapsuleLink.href}
+          products={christmasProducts}
+          campaign={false}
+        />
+      )}
       <SaleShelf
         id="campaign-flash-sale"
         title={campaign ? "Flash" : "Precios especiales"}

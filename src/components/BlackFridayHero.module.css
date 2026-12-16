@@ -697,6 +697,30 @@
   --shelf-highlight: var(--christmas-berry);
 }
 
+:global([data-christmas-theme] [data-storefront-promos]) .flashSale[aria-labelledby="christmas-capsule"] {
+  --shelf-base: #57222f;
+  --shelf-highlight: var(--christmas-berry);
+}
+
+.capsuleLink {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px clamp(8px, 1.6vw, 18px);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--accent);
+  font-size: clamp(0.73rem, 2.8vw, 0.95rem);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.capsuleLink:hover {
+  background: #f9dfb8;
+}
+
 :global([data-christmas-theme] [data-storefront-promos]) .flashHeading {
   border-color: rgb(223 180 118 / 55%);
 }
