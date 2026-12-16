@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
-import { Be_Vietnam_Pro, Plus_Jakarta_Sans } from "next/font/google";
 import { Analytics } from "@/components/Analytics";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
@@ -38,20 +37,6 @@ const googleTagHead = (
     ` }} />
   </head>
 );
-
-const beVietnam = Be_Vietnam_Pro({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-body",
-  display: "swap",
-});
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-display",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://minifimy.com"),
@@ -108,7 +93,7 @@ export default async function RootLayout({
     if (remainingMs > 0 && !hasStorePreviewAccess(token, previewConfig)) {
       const invalidPassword = (await headers()).get(waitingHeader) === "error";
       return (
-        <html lang="es" className={`${beVietnam.variable} ${plusJakarta.variable}`}>
+        <html lang="es">
           {googleTagHead}
           <body className="bg-[#241415] font-body text-[#fff2ec] antialiased">
             <CampaignWaitingScreen opensAt={previewConfig.opensAt} remainingMs={remainingMs} invalidPassword={invalidPassword} />
@@ -120,7 +105,7 @@ export default async function RootLayout({
 
   if (siteLocked && !previewConfig) {
     return (
-      <html lang="es" className={`${beVietnam.variable} ${plusJakarta.variable}`}>
+      <html lang="es">
         {googleTagHead}
         <body className="min-h-screen bg-background font-body text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container">
           <SiteLockedScreen />
@@ -137,7 +122,7 @@ export default async function RootLayout({
   const showChristmasCapsule = christmasTheme && storeCategories.some(({ slug }) => slug === christmasCapsuleSlug);
 
   return (
-    <html lang="es" className={`${beVietnam.variable} ${plusJakarta.variable}`}>
+    <html lang="es">
       {googleTagHead}
       <body
         data-black-friday-theme={campaignPreview ? "true" : undefined}
