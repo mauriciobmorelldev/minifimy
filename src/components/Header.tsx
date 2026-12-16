@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { MiniCartDrawer } from "@/components/MiniCartDrawer";
-import { CampaignArrow } from "@/components/CampaignArrow";
 import { ProductSearchSuggestions } from "@/components/ProductSearchSuggestions";
 import { useCart } from "@/context/cart-context";
 import { useProductSuggestions } from "@/hooks/use-product-suggestions";
@@ -553,19 +552,8 @@ export function Header({ navLinks, campaignPreview, localPreviewCart, showChrist
             </div>
           </div>
         </div>
-        {showChristmasCapsule && (
-          <Link
-            href={christmasCapsuleLink.href}
-            onClick={closeMobileMenu}
-            data-christmas-capsule-link
-            aria-current={pathname === christmasCapsuleLink.href ? "page" : undefined}
-            className="flex h-10 items-center justify-center gap-2 border-b border-[#e1c493] font-headline text-xs font-extrabold lg:hidden"
-          >
-            {christmasCapsuleLink.label} <CampaignArrow />
-          </Link>
-        )}
       </nav>
-      <div data-store-header-spacer className={`${showChristmasCapsule ? "h-[3.25rem]" : "h-3"} lg:h-[5.5rem]`} aria-hidden="true" />
+      <div data-store-header-spacer className="h-3 lg:h-[5.5rem]" aria-hidden="true" />
       <MiniCartDrawer open={miniCartOpen} onClose={() => setMiniCartOpen(false)} campaignPreview={campaignPreview} localPreviewCart={localPreviewCart} />
     </>
   );

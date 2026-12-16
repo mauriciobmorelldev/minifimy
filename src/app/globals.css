@@ -191,6 +191,15 @@
   background-color: #f9dfb8;
 }
 
+[data-christmas-theme] [data-christmas-capsule-link]:not([data-store-navigation-item]) {
+  color: var(--christmas-ivory);
+  background-color: var(--christmas-berry);
+}
+
+[data-christmas-theme] [data-christmas-capsule-link]:not([data-store-navigation-item]):hover {
+  background-color: #662836;
+}
+
 @media (min-width: 1024px) {
   [data-christmas-theme] a[data-store-navigation-item] {
     padding-inline: clamp(9px, 1vw, 16px);
