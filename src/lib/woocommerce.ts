@@ -1,5 +1,7 @@
+import { cache } from "react";
 import { sizeMatchesAge, sizesMatchAge, type CatalogAgeGroup } from "@/lib/catalog-age";
 import { facetValues } from "@/lib/catalog-facets";
+import { getCatalogSearchRank } from "@/lib/catalog-search";
 import { parseProductAudiences, productMatchesAudience, type ProductAudience } from "@/lib/catalog-audience";
 import type { Category, Product, ProductFilterOptions, ProductVariant } from "@/models/product";
 import { CACHE_SECONDS, CACHE_TAGS, normalizeBaseUrl } from "@/lib/cache";
@@ -363,6 +365,8 @@ type WooProduct = {
   id: number;
   name: string;
   slug: string;
+  date_created_gmt?: string;
+  menu_order?: number;
   description?: string;
   short_description?: string;
   price?: string;
@@ -528,6 +532,15 @@ function getProductAudiences(product: Pick<WooProduct, "meta_data">) {
   return parseProductAudiences(product.meta_data?.find((item) => item.key === "_minifimy_audiences")?.value);
 }
 
+const sizeAttributeNames = ["talle", "size", "edad"];
+const colorAttributeNames = ["color", "tono", "colour"];
+
+function getProductAttributeOptions(product: WooProduct, names: string[]) {
+  return product.attributes?.flatMap(({ name, options }) =>
+    names.some((candidate) => normalizeFilterName(name).includes(candidate)) ? options ?? [] : []
+  ) ?? [];
+}
+
 function buildFilterOptionsFromProducts(products: Product[], categories: Category[], ageGroup?: CatalogAgeGroup): ProductFilterOptions {
   const prices = products
     .flatMap((product) => [product.price, product.prices?.discount, product.prices?.list])
@@ -640,14 +653,8 @@ function mapWooProduct(product: WooProduct, mediaSources = new Map<number, strin
   const categoryIds = visibleCategories.map((category) => String(category.id)).filter(Boolean);
   const category = categorySlugs[0] ?? "catalogo";
   const images = product.images?.map((image) => getSafeImage(mediaSources.get(image.id ?? -1) ?? image.src)).filter(Boolean) as string[] | undefined;
-  const sizes = product.attributes?.find((attribute) => {
-    const name = normalizeFilterName(attribute.name);
-    return name.includes("talle") || name.includes("size") || name.includes("edad");
-  })?.options;
-  const colors = product.attributes?.find((attribute) => {
-    const name = normalizeFilterName(attribute.name);
-    return name.includes("color") || name.includes("tono") || name.includes("colour");
-  })?.options;
+  const sizes = getProductAttributeOptions(product, sizeAttributeNames);
+  const colors = getProductAttributeOptions(product, colorAttributeNames);
   const models = product.attributes?.find((attribute) => {
     const name = normalizeFilterName(attribute.name);
     return name.includes("modelo") || name.includes("model") || name.includes("diseno") || name.includes("estampa") || name.includes("dibujo");
@@ -680,8 +687,8 @@ function mapWooProduct(product: WooProduct, mediaSources = new Map<number, strin
     tagSlugs,
     tagNames,
     audiences: getProductAudiences(product),
-    sizes: normalizeAndSortSizes(sizes ?? []),
-    colors: normalizeAndSortColors(colors ?? []),
+    sizes: normalizeAndSortSizes(sizes),
+    colors: normalizeAndSortColors(colors),
     models: getUniqueSortedValues(models ?? []),
   };
 }
@@ -810,8 +817,8 @@ function mergeCatalogPriceSummary(product: Product, summary?: WooStoreProductSum
       return names.some((candidate) => name.includes(candidate));
     })
     ?.terms?.map((term) => cleanText(term.name)).filter(Boolean) ?? [];
-  const sizes = normalizeAndSortSizes([...(product.sizes ?? []), ...getAttributeTerms(["talle", "size", "edad"])]);
-  const colors = normalizeAndSortColors([...(product.colors ?? []), ...getAttributeTerms(["color", "tono", "colour"])]);
+  const sizes = normalizeAndSortSizes([...(product.sizes ?? []), ...getAttributeTerms(sizeAttributeNames)]);
+  const colors = normalizeAndSortColors([...(product.colors ?? []), ...getAttributeTerms(colorAttributeNames)]);
   const models = getUniqueSortedValues([
     ...(product.models ?? []),
     ...getAttributeTerms(["modelo", "model", "diseno", "estampa", "dibujo"]),
@@ -967,7 +974,6 @@ function getProductQueryParams(options: StoreProductQuery = {}) {
     _fields: WOO_PRODUCT_FIELDS,
     ...(options.featured ? { featured: true } : {}),
     ...(options.category ? { category: options.category } : {}),
-    ...(options.search ? { search: options.search } : {}),
     ...(options.minPrice ? { min_price: options.minPrice } : {}),
     ...(options.maxPrice ? { max_price: options.maxPrice } : {}),
     ...(options.order ? { order: options.order } : {}),
@@ -975,27 +981,119 @@ function getProductQueryParams(options: StoreProductQuery = {}) {
   };
 }
 
-/** Resolve canonical storefront labels to Woo taxonomy term IDs, never to variations. */
-async function getFacetQuery(options: StoreProductQuery) {
-  const selected = [
-    { values: facetValues(options.size).map(normalizeSize), names: ["talle", "size", "edad"], normalize: normalizeSize },
-    { values: facetValues(options.color).map(normalizeColor), names: ["color", "tono", "colour"], normalize: normalizeColor },
-  ].filter((facet) => facet.values.length > 0);
-  const params = new URLSearchParams({ attribute_relation: "and" });
-  if (!selected.length) return params;
-  const attributes = await fetchWoo<WooProductAttribute[]>("products/attributes", { per_page: 100 }, CACHE_SECONDS.categories, [CACHE_TAGS.categories]);
-  for (const [index, facet] of selected.entries()) {
-    const attribute = attributes?.find((item) => facet.names.some((name) => normalizeFilterName(`${item.name} ${item.slug}`).includes(name)));
-    if (!attribute) return null;
-    const terms = await fetchWoo<WooProductAttributeTerm[]>(`products/attributes/${attribute.id}/terms`, { per_page: 100 }, CACHE_SECONDS.categories, [CACHE_TAGS.categories]);
-    const ids = (terms ?? []).filter((term) => facet.values.includes(facet.normalize(term.name))).map((term) => term.id);
-    // An unknown facet must not silently broaden the result set.
-    if (!ids.length) return null;
-    params.set(`attributes[${index}][attribute]`, attribute.slug.startsWith("pa_") ? attribute.slug : `pa_${attribute.slug}`);
-    params.set(`attributes[${index}][operator]`, "in");
-    ids.forEach((id) => params.append(`attributes[${index}][term_id][]`, String(id)));
+type CatalogEntry = { product: Product; date?: string; menuOrder?: number };
+
+const readCatalogEntries = cache(async (category?: string, featured?: boolean): Promise<CatalogEntry[] | null> => {
+  if (!canUseWooCommerce()) {
+    const categorySlug = fallbackCategories.find(({ id }) => id === category)?.slug;
+    return fallbackProducts
+      .filter((product) => !category || product.category === categorySlug || product.categoryIds?.includes(category) || product.categoryId === category)
+      .map((product) => ({ product }));
   }
-  return params;
+
+  const entries: CatalogEntry[] = [];
+  const perPage = 100;
+  for (let page = 1; ; page++) {
+    const response = await fetchWooResponse("products", {
+      status: "publish", page, per_page: perPage, orderby: "id", order: "asc",
+      _fields: "id,name,slug,price,regular_price,minifimy_prices,stock_status,attributes,categories,meta_data,date_created_gmt,menu_order",
+      ...(category ? { category } : {}),
+      ...(featured ? { featured: true } : {}),
+    }, CACHE_SECONDS.products, [CACHE_TAGS.products, CACHE_TAGS.categories]);
+    const batch = await response?.json().catch(() => null) as WooProduct[] | null | undefined;
+    if (!Array.isArray(batch)) return null;
+
+    const products = batch.map((item) => mapWooProduct(item));
+    // Some variable products expose a placeholder price on the REST endpoint.
+    const summaries = await getCatalogPriceSummaries(products
+      .filter((product) => (product.prices?.list ?? product.price) <= 1)
+      .map((product) => product.id));
+    const byId = new Map(summaries.map((summary) => [String(summary.id), summary]));
+    products.forEach((raw, index) => {
+      const product = mergeCatalogPriceSummary(raw, byId.get(raw.id));
+      if (product.price > 1 || (product.prices?.list ?? 0) > 1) {
+        entries.push({ product, date: batch[index].date_created_gmt, menuOrder: batch[index].menu_order });
+      }
+    });
+
+    const totalPages = Number(response?.headers.get("x-wp-totalpages"));
+    if (totalPages > 0 ? page >= totalPages : batch.length < perPage) return entries;
+  }
+});
+
+function matchesCatalogFacet(values: string[] | undefined, selected: string[], normalize: (value: string) => string) {
+  return !selected.length || values?.some((value) => selected.includes(normalizeFilterName(normalize(value))));
+}
+
+export async function getCatalogBrowse(
+  options: StoreProductQuery,
+  categories: Category[] = [],
+): Promise<{ collection: StoreProductCollection; filterOptions: ProductFilterOptions }> {
+  const ageGroup = options.ageGroup ?? (options.audience === "bebes" ? "bebes" : options.audience ? "ninos" : undefined);
+  const perPage = Number.isFinite(options.perPage) ? Math.min(Math.max(Math.floor(options.perPage!), 1), 100) : 12;
+  const requestedPage = Number.isFinite(options.page) ? Math.max(1, Math.floor(options.page!)) : 1;
+  const categoryIds = options.category?.split(",").filter(Boolean) ?? [];
+  const batches = await Promise.all((categoryIds.length ? categoryIds : [undefined])
+    .map((category) => readCatalogEntries(category, options.featured)));
+  const entriesById = new Map<string, CatalogEntry>();
+  if (batches.every((batch) => batch !== null)) {
+    for (const entry of batches.flat()) entriesById.set(entry.product.id, entry);
+  }
+  const query = options.search?.trim() ?? "";
+  const scoped = Array.from(entriesById.values(), (entry) => ({ ...entry, rank: getCatalogSearchRank(entry.product, query) }))
+    .filter(({ product, rank }) =>
+      rank > 0 && (!ageGroup || sizesMatchAge(product.sizes, ageGroup)) &&
+      productMatchesAudience(product.audiences, options.audience)
+    );
+
+  const sizes = facetValues(options.size).map(normalizeSize);
+  const eligibleSizes = sizes.filter((size) => sizeMatchesAge(size, ageGroup)).map(normalizeFilterName);
+  const colors = facetValues(options.color).map((color) => normalizeFilterName(normalizeColor(color)));
+  const matchesSize = (product: Product) =>
+    (!sizes.length || eligibleSizes.length > 0) && matchesCatalogFacet(product.sizes, eligibleSizes, normalizeSize);
+  const matchesColor = (product: Product) => matchesCatalogFacet(product.colors, colors, normalizeColor);
+  const priceOf = (product: Product) => product.prices?.list ?? product.price;
+  const matchesPrice = (product: Product) =>
+    (options.minPrice === undefined || priceOf(product) >= options.minPrice) &&
+    (options.maxPrice === undefined || priceOf(product) <= options.maxPrice);
+  const matches = scoped.filter(({ product }) => matchesSize(product) && matchesColor(product) && matchesPrice(product));
+  const direction = options.order === "desc" ? -1 : 1;
+  matches.sort((a, b) => {
+    if (options.orderby === "price") return direction * (priceOf(a.product) - priceOf(b.product));
+    if (options.orderby === "date") return direction * (a.date ?? "").localeCompare(b.date ?? "");
+    if (options.orderby === "title") return direction * a.product.name.localeCompare(b.product.name, "es");
+    return b.rank - a.rank || (a.menuOrder ?? 0) - (b.menuOrder ?? 0);
+  });
+
+  const total = matches.length;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
+  const page = Math.min(requestedPage, totalPages);
+  const pageProducts = matches.slice((page - 1) * perPage, page * perPage).map(({ product }) => product);
+  let products = pageProducts;
+  if (canUseWooCommerce() && pageProducts.length) {
+    const ids = pageProducts.map(({ id }) => id);
+    const data = await fetchWoo<WooProduct[]>("products", {
+      ...getProductQueryParams({ perPage: ids.length }),
+      include: ids.join(","), orderby: "include",
+    }, CACHE_SECONDS.products, [CACHE_TAGS.products]);
+    const hydrated = await hydrateCatalogProducts(data ?? []);
+    const byId = new Map(hydrated.map((product) => [product.id, product]));
+    products = ids.flatMap((id) => byId.get(id) ?? []);
+  }
+
+  const optionsFromScope = buildFilterOptionsFromProducts(scoped.map(({ product }) => product), categories, ageGroup);
+  const filterOptions = {
+    ...optionsFromScope,
+    sizes: normalizeAndSortSizes(
+      scoped.filter(({ product }) => matchesColor(product) && matchesPrice(product))
+        .flatMap(({ product }) => product.sizes ?? [])
+    ).filter((size) => sizeMatchesAge(size, ageGroup)),
+    colors: normalizeAndSortColors(
+      scoped.filter(({ product }) => matchesSize(product) && matchesPrice(product))
+        .flatMap(({ product }) => product.colors ?? [])
+    ),
+  };
+  return { collection: { products, total, totalPages, page, perPage }, filterOptions };
 }
 
 /** Read only IDs, size attributes and audience metadata in cached batches; never fetch product variations. */
@@ -1031,31 +1129,8 @@ export async function getStoreProductCollection(options: StoreProductQuery = {})
   const requestedSizes = facetValues(options.size).map(normalizeSize);
   const sizes = requestedSizes.filter((size) => sizeMatchesAge(size, options.ageGroup));
   if (requestedSizes.length && !sizes.length) return empty;
-  options = { ...options, size: sizes };
-  const colors = facetValues(options.color).map(normalizeColor);
-
-  if (!canUseWooCommerce()) {
-    const categoryIds = options.category?.split(",") ?? [];
-    const categorySlugs = fallbackCategories.filter(({ id }) => categoryIds.includes(id)).map(({ slug }) => slug);
-    let products = fallbackProducts.filter((product) =>
-      (!options.ageGroup || sizesMatchAge(product.sizes, options.ageGroup)) &&
-      productMatchesAudience(product.audiences, options.audience) &&
-      (!categoryIds.length ||
-        categorySlugs.includes(product.category) ||
-        categoryIds.some((id) => product.categoryId === id || product.categoryIds?.includes(id))) &&
-      (!sizes.length || product.sizes?.some((size) => sizes.includes(normalizeSize(size)))) &&
-      (!colors.length || product.colors?.some((color) => colors.includes(normalizeColor(color)))) &&
-      (!options.search || normalizeFilterName(`${product.name} ${product.description}`).includes(normalizeFilterName(options.search))) &&
-      (options.minPrice === undefined || (product.prices?.list ?? product.price) >= options.minPrice) &&
-      (options.maxPrice === undefined || (product.prices?.list ?? product.price) <= options.maxPrice)
-    );
-    if (options.orderby === "price" || options.orderby === "title") {
-      products = [...products].sort((a, b) => (options.orderby === "price"
-        ? (a.prices?.list ?? a.price) - (b.prices?.list ?? b.price)
-        : a.name.localeCompare(b.name, "es")) * (options.order === "desc" ? -1 : 1));
-    }
-    const total = products.length;
-    return { products: products.slice((page - 1) * perPage, page * perPage), total, totalPages: Math.max(1, Math.ceil(total / perPage)), page, perPage };
+  if (!canUseWooCommerce() || options.search?.trim() || sizes.length || facetValues(options.color).length || options.category?.includes(",")) {
+    return (await getCatalogBrowse(options)).collection;
   }
 
   const eligibleIds = options.ageGroup || options.audience
@@ -1063,64 +1138,31 @@ export async function getStoreProductCollection(options: StoreProductQuery = {})
     : undefined;
   if (eligibleIds && !eligibleIds.length) return empty;
 
-  let summaries: WooStoreProductSummary[] | undefined;
-  let filteredTotal: number | undefined;
-  let filteredPages: number | undefined;
-  // The API can preserve an explicit ID order; this is not a storefront sort option.
-  let query: Omit<ReturnType<typeof getProductQueryParams>, "orderby"> & {
-    include?: string;
-    orderby?: StoreProductQuery["orderby"] | "include";
-  } = getProductQueryParams({ ...options, page, perPage });
+  const query: ReturnType<typeof getProductQueryParams> & { include?: string } =
+    getProductQueryParams({ ...options, page, perPage });
   if (eligibleIds) query.include = eligibleIds.join(",");
-  if (sizes.length || colors.length || options.category?.includes(",")) {
-    const params = await getFacetQuery(options);
-    if (!params) return empty;
-    if (eligibleIds) params.set("include", eligibleIds.join(","));
-    params.set("page", String(page));
-    params.set("per_page", String(perPage));
-    params.set("minifimy_price_contract", CATALOG_PRICE_CONTRACT_VERSION);
-    if (options.category) params.set("category", options.category);
-    if (options.search) params.set("search", options.search);
-    if (options.featured) params.set("featured", "true");
-    if (options.order) params.set("order", options.order);
-    if (options.orderby) params.set("orderby", options.orderby);
-    // MiniFimy sells in ARS: the Store API expects centavos for price filters.
-    if (options.minPrice !== undefined) params.set("min_price", String(Math.round(options.minPrice * 100)));
-    if (options.maxPrice !== undefined) params.set("max_price", String(Math.round(options.maxPrice * 100)));
-    const url = buildWordPressUrl(`wp-json/wc/store/v1/products?${params}`);
-    if (!url) return empty;
-    const response = await fetch(url, { next: { revalidate: CACHE_SECONDS.products, tags: [CACHE_TAGS.products, CACHE_TAGS.categories] }, signal: AbortSignal.timeout(12000) }).catch(() => null);
-    if (!response?.ok) return empty;
-    summaries = await response.json().catch(() => []) as WooStoreProductSummary[];
-    if (!summaries.length) return empty;
-    filteredTotal = Number(response.headers.get("x-wp-total") ?? summaries.length);
-    filteredPages = Number(response.headers.get("x-wp-totalpages") ?? Math.ceil(filteredTotal / perPage));
-    // Hydrate only this page, in Store API order. Keep the established price/meta contract.
-    query = { per_page: perPage, page: 1, status: "publish", _fields: WOO_PRODUCT_FIELDS, include: summaries.map((item) => item.id).join(","), orderby: "include" };
-  }
 
   const response = await fetchWooResponse("products", query, CACHE_SECONDS.products, [CACHE_TAGS.products]);
   if (!response) return empty;
   const data = (await response.json().catch(() => [])) as WooProduct[];
+  const products = (await hydrateCatalogProducts(data))
+    .filter((product) => product.price > 1 || Boolean(product.prices?.list || product.prices?.discount));
+  const total = Number(response.headers.get("x-wp-total") ?? products.length);
+  const totalPages = Number(response.headers.get("x-wp-totalpages") ?? Math.ceil(total / perPage));
+  return { products, total, totalPages: Math.max(1, totalPages), page, perPage };
+}
+
+async function hydrateCatalogProducts(data: WooProduct[]) {
   const [mediaSources, priceSummaries] = await Promise.all([
     getMediaSources(data.flatMap((product) => product.images ?? [])),
-    summaries ? Promise.resolve(summaries) : getCatalogPriceSummaries(data.map((product) => String(product.id))),
+    getCatalogPriceSummaries(data.map((product) => String(product.id))),
   ]);
   const summariesById = new Map(priceSummaries.map((summary) => [String(summary.id), summary]));
-  const products = data.map((product) => mergeCatalogPriceSummary(mapWooProduct(product, mediaSources), summariesById.get(String(product.id))))
-    .filter((product) => product.price > 1 || Boolean(product.prices?.list || product.prices?.discount));
-  const total = filteredTotal ?? Number(response.headers.get("x-wp-total") ?? products.length);
-  const totalPages = filteredPages ?? Number(response.headers.get("x-wp-totalpages") ?? Math.ceil(total / perPage));
-  return { products, total, totalPages: Math.max(1, totalPages), page, perPage };
+  return data.map((product) => mergeCatalogPriceSummary(mapWooProduct(product, mediaSources), summariesById.get(String(product.id))));
 }
 
 export async function getStoreProducts(options: StoreProductQuery = {}) {
   const collection = await getStoreProductCollection(options);
-
-  if (!canUseWooCommerce() && !options.ageGroup && collection.products.length === 0) {
-    return fallbackProducts.slice(0, options.perPage ?? 24);
-  }
-
   return collection.products;
 }
 

@@ -62,7 +62,7 @@ export function ProductSearchSuggestions({
                     alt=""
                     fill
                     sizes="64px"
-                    quality={68}
+                    quality={70}
                     loading="lazy"
                     className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                   />

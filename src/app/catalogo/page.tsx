@@ -1,4 +1,4 @@
-import { resolveCatalogAge, sizeMatchesAge } from "@/lib/catalog-age";
+import { resolveCatalogAge } from "@/lib/catalog-age";
 import { parseProductAudience } from "@/lib/catalog-audience";
 import { facetValues } from "@/lib/catalog-facets";
 import type { Metadata } from "next";
@@ -7,7 +7,7 @@ import { CatalogExperience } from "@/components/CatalogExperience";
 import { MetaEvent } from "@/components/MetaEvent";
 import { isBlackFridayActive } from "@/lib/black-friday-server";
 import { getBlackFridayCatalogOffer } from "@/lib/black-friday-products";
-import { getStoreCategories, getStoreProductCollection, getStoreProductFilters } from "@/lib/woocommerce";
+import { getCatalogBrowse, getStoreCategories } from "@/lib/woocommerce";
 
 export const metadata: Metadata = {
   title: "Catálogo",
@@ -61,8 +61,8 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const scope = { ageGroup, audience, search };
   const campaignActive = isBlackFridayActive();
   const page = getPage(getParam(params, "page"));
-  const [collection, filterOptions, campaignOffer] = await Promise.all([
-    getStoreProductCollection({
+  const [{ collection, filterOptions }, campaignOffer] = await Promise.all([
+    getCatalogBrowse({
       page,
       ...scope,
       perPage: 12,
@@ -70,8 +70,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
       color: facetValues(params.color),
       ...getPriceRange(getParam(params, "precio")),
       ...getSort(getParam(params, "orden")),
-    }),
-    getStoreProductFilters({ ageGroup, audience }),
+    }, categories),
     getBlackFridayCatalogOffer(scope, categories),
   ]);
 
@@ -91,7 +90,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
       <CatalogExperience
         products={collection.products}
         categories={filterOptions.categories}
-        filterOptions={{ ...filterOptions, sizes: filterOptions.sizes.filter((size) => sizeMatchesAge(size, ageGroup)) }}
+        filterOptions={filterOptions}
         totalProducts={collection.total}
         totalPages={collection.totalPages}
         currentPage={collection.page}

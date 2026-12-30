@@ -1,36 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStoreProducts } from "@/lib/woocommerce";
 
-function normalize(value: string) {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const query = normalize(searchParams.get("q")?.trim() ?? "");
+  const query = searchParams.get("q")?.trim() ?? "";
   const category = searchParams.get("categoria")?.trim();
   const requestedLimit = Number(searchParams.get("limit") ?? 0);
   const suggestionsOnly = searchParams.get("suggestions") === "1";
   const recommendations = searchParams.get("recommendations") === "1";
   const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(Math.trunc(requestedLimit), 0), 12) : 0;
-  const products = await getStoreProducts({ perPage: 100, ...(query ? { search: query } : {}) });
-
-  const filteredProducts = products.filter((product) => {
-    const matchesCategory = !category || category === "all" || product.category === category;
-    const haystack = normalize([
-      product.name,
-      product.description,
-      product.category,
-      product.badge,
-      ...(product.sizes ?? []),
-      ...(product.colors ?? []),
-    ].filter(Boolean).join(" "));
-
-    return matchesCategory && (!query || haystack.includes(query));
-  });
+  const perPage = query && limit && !recommendations && (!category || category === "all") ? limit : 100;
+  const products = await getStoreProducts({ perPage, ...(query ? { search: query } : {}) });
+  const filteredProducts = !category || category === "all"
+    ? products
+    : products.filter((product) => product.category === category);
 
   const availableProducts = recommendations
     ? filteredProducts.filter((product) => product.stockStatus !== "outofstock" && product.stock !== 0)
