@@ -171,7 +171,9 @@ export function Header({ navLinks, campaignPreview, localPreviewCart, showChrist
             <div className="mx-auto grid min-h-20 max-w-7xl grid-cols-[minmax(18rem,1fr)_auto_minmax(18rem,1fr)] items-center gap-8 px-8">
               <form ref={desktopSearchRef} onSubmit={submitSearch} className="relative max-w-[24rem]"
                 onFocusCapture={() => setDesktopSearchOpen(true)}
-                onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDesktopSearchOpen(false); }}
+                onBlurCapture={(event) => {
+                  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setDesktopSearchOpen(false);
+                }}
                 onKeyDown={(event) => { if (event.key === "Escape") setDesktopSearchOpen(false); }}
               >
                 <label className="sr-only" htmlFor="desktop-site-search">Buscar productos desde el encabezado</label>
@@ -179,6 +181,7 @@ export function Header({ navLinks, campaignPreview, localPreviewCart, showChrist
                   <input
                     id="desktop-site-search"
                     value={query}
+                    onClick={() => setDesktopSearchOpen(true)}
                     onChange={(event) => { setQuery(event.target.value); setDesktopSearchOpen(true); }}
                     placeholder="¿Qué estás buscando?"
                     className="min-w-0 flex-1 bg-transparent pr-3 text-sm text-on-surface outline-none placeholder:text-on-surface-variant/65"
@@ -399,6 +402,7 @@ export function Header({ navLinks, campaignPreview, localPreviewCart, showChrist
               className="scale-95 transition-transform duration-200 ease-soft-spring active:scale-90"
               aria-label="Buscar"
               aria-expanded={searchOpen}
+              aria-controls="header-search-panel"
             >
               <span className="material-symbols-outlined">search</span>
             </button>
@@ -439,6 +443,7 @@ export function Header({ navLinks, campaignPreview, localPreviewCart, showChrist
               className="relative flex h-10 w-10 scale-95 items-center justify-center rounded-full bg-[#fffaf1] shadow-soft transition-transform duration-200 ease-soft-spring active:scale-90"
               aria-label="Buscar"
               aria-expanded={searchOpen}
+              aria-controls="header-search-panel"
             >
               <span className="material-symbols-outlined">search</span>
             </button>
@@ -458,7 +463,9 @@ export function Header({ navLinks, campaignPreview, localPreviewCart, showChrist
           </div>
 
           <div
+            id="header-search-panel"
             ref={searchPanelRef}
+            inert={!searchOpen}
             className={`absolute left-6 right-6 top-full z-40 overflow-hidden rounded-[1.5rem] bg-white shadow-lift transition-all duration-300 md:left-auto md:right-6 md:w-[420px] ${
               searchOpen ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"
             }`}

@@ -83,8 +83,8 @@ describe("WooCommerce catalog load", () => {
 
     const { getStoreProductCollection } = await import("@/lib/woocommerce");
     const [firstCollection, secondCollection] = await Promise.all([
-      getStoreProductCollection({ perPage: 6, search: "first" }),
-      getStoreProductCollection({ perPage: 6, search: "second" }),
+      getStoreProductCollection({ perPage: 6 }),
+      getStoreProductCollection({ perPage: 6, orderby: "title" }),
     ]);
     const priceSummaryUrl = (global.fetch as jest.Mock).mock.calls
       .map(([input]) => new URL(String(input)))
@@ -314,31 +314,37 @@ describe("WooCommerce catalog load", () => {
     expect((global.fetch as jest.Mock).mock.calls.some(([url]) => String(url).includes("/variations"))).toBe(false);
   });
 
-  it.each(["4 · Bebés", "4 · Niños/Niñas"])("queries only the exact taxonomy term for %s", async (size) => {
-    const originalTimeout = AbortSignal.timeout;
-    AbortSignal.timeout = jest.fn(() => new AbortController().signal);
+  it("matches garment names and local color attributes before paginating the filtered catalog", async () => {
+    const makeProduct = (id: number, name: string, color: string, size: string = "4 · Bebés") => ({
+      id, name, slug: `producto-${id}`, description: "Combinalo con un pantalón.",
+      price: "1200", images: [],
+      attributes: [{ name: "Talle", options: [size] }, { name: "Tono", options: [color] }],
+    });
+    const products = [
+      makeProduct(1, "Body Pima", "Verde oliva"),
+      makeProduct(2, "Pantalón Roma", "verde oliva"),
+      makeProduct(3, "Pantalón Rústico", "Crema"),
+      makeProduct(4, "Pantalones Julián", "Verde oliva"),
+      makeProduct(5, "Pantalón Milo", "Verde oliva", "4 · Niños/Niñas"),
+    ];
     const response = (data: unknown) => ({
-      ok: true, status: 200, headers: new Headers(), json: async () => data,
+      ok: true, status: 200, headers: new Headers({ "x-wp-totalpages": "2" }), json: async () => data,
     }) as Response;
     global.fetch = jest.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
-      if (url.pathname.endsWith("/products/attributes")) return response([{ id: 1, name: "Talle", slug: "pa_talle" }]);
-      if (url.pathname.endsWith("/products/attributes/1/terms")) return response([
-        { id: 10, name: "4" }, { id: 11, name: "4 · Bebés" }, { id: 12, name: "4 · Niños/Niñas" },
-      ]);
-      if (url.pathname.endsWith("/wc/store/v1/products")) {
-        expect(url.searchParams.getAll("attributes[0][term_id][]")).toEqual([size === "4 · Bebés" ? "11" : "12"]);
-        return response([]);
-      }
-      throw new Error(`Unexpected request: ${url}`);
+      if (url.pathname.endsWith("/wc/store/v1/products")) return response([]);
+      const ids = url.searchParams.get("include")?.split(",");
+      if (ids) return response(products.filter(({ id }) => ids.includes(String(id))));
+      return response(url.searchParams.get("page") === "1" ? products.slice(0, 3) : products.slice(3));
     }) as typeof fetch;
-    const { getStoreProductCollection } = await import("@/lib/woocommerce");
-    try {
-      await getStoreProductCollection({ size });
-      expect((global.fetch as jest.Mock).mock.calls.some(([url]) => String(url).includes("/wc/store/v1/products?"))).toBe(true);
-    } finally {
-      AbortSignal.timeout = originalTimeout;
-    }
+    const { getCatalogBrowse, getStoreProducts } = await import("@/lib/woocommerce");
+    const scope = { search: "PANTALON", size: "4 · Bebés", color: "Verde oliva", perPage: 1 };
+    const { collection, filterOptions } = await getCatalogBrowse({ ...scope, page: 2 });
+    expect(collection).toMatchObject({ total: 2, totalPages: 2, page: 2, products: [{ id: "4" }] });
+    expect(filterOptions.colors).toEqual(["Crema", "Verde oliva"]);
+    expect((await getCatalogBrowse({ ...scope, page: 99 })).collection.page).toBe(2);
+    expect(await getStoreProducts({ search: "pantalones" })).toHaveLength(4);
+    expect(await getStoreProducts({ search: "inexistente" })).toEqual([]);
   });
 
   it.each([

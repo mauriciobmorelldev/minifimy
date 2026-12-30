@@ -1,4 +1,4 @@
-import { resolveCatalogAge, sizeMatchesAge } from "@/lib/catalog-age";
+import { resolveCatalogAge } from "@/lib/catalog-age";
 import { parseProductAudience } from "@/lib/catalog-audience";
 import { facetValues } from "@/lib/catalog-facets";
 import type { Metadata } from "next";
@@ -7,7 +7,7 @@ import { CatalogExperience } from "@/components/CatalogExperience";
 import { MetaEvent } from "@/components/MetaEvent";
 import { isBlackFridayActive } from "@/lib/black-friday-server";
 import { getBlackFridayCatalogOffer } from "@/lib/black-friday-products";
-import { getStoreCategories, getStoreProductCollection, getStoreProductFilters } from "@/lib/woocommerce";
+import { getCatalogBrowse, getStoreCategories } from "@/lib/woocommerce";
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
@@ -80,8 +80,8 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   const scope = { category: category.id, ageGroup, audience, search: getParam(query, "q") };
   const campaignActive = isBlackFridayActive();
   const page = getPage(getParam(query, "page"));
-  const [collection, filterOptions, campaignOffer] = await Promise.all([
-    getStoreProductCollection({
+  const [{ collection, filterOptions }, campaignOffer] = await Promise.all([
+    getCatalogBrowse({
       page,
       ...scope,
       perPage: 12,
@@ -89,8 +89,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
       color: facetValues(query.color),
       ...getPriceRange(getParam(query, "precio")),
       ...getSort(getParam(query, "orden")),
-    }),
-    getStoreProductFilters({ category: category.id, ageGroup, audience }),
+    }, categories),
     getBlackFridayCatalogOffer(scope, categories),
   ]);
 
@@ -110,7 +109,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
       <CatalogExperience
         products={collection.products}
         categories={filterOptions.categories}
-        filterOptions={{ ...filterOptions, sizes: filterOptions.sizes.filter((size) => sizeMatchesAge(size, ageGroup)) }}
+        filterOptions={filterOptions}
         totalProducts={collection.total}
         totalPages={collection.totalPages}
         currentPage={collection.page}

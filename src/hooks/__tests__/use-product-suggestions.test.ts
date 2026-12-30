@@ -4,6 +4,7 @@ describe("product suggestions", () => {
   it("waits until the customer types three letters", () => {
     expect(getProductSuggestionRequestUrl("bo")).toBeNull();
     expect(getProductSuggestionRequestUrl("  bo  ")).toBeNull();
+    expect(getProductSuggestionRequestUrl("pa", true)).toBeNull();
   });
 
   it("requests four recommendations before the customer starts typing", () => {

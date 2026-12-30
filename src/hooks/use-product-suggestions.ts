@@ -18,7 +18,7 @@ export const PRODUCT_SUGGESTION_MIN_LENGTH = 3;
 export function getProductSuggestionRequestUrl(query: string, recommendWhenShort = false) {
   const normalized = query.trim();
   if (normalized.length < PRODUCT_SUGGESTION_MIN_LENGTH) {
-    return recommendWhenShort ? "/api/productos?suggestions=1&recommendations=1&limit=4" : null;
+    return recommendWhenShort && !normalized ? "/api/productos?suggestions=1&recommendations=1&limit=4" : null;
   }
   return `/api/productos?q=${encodeURIComponent(normalized)}&suggestions=1&limit=4`;
 }
@@ -38,13 +38,14 @@ export function useProductSuggestions(query: string, enabled = true, recommendWh
       fetch(requestUrl, { signal: controller.signal })
         .then((response) => response.ok ? response.json() : Promise.reject(new Error("search_failed")))
         .then((payload: { products?: ProductSuggestion[] }) => {
+          if (controller.signal.aborted) return;
           setResult({
             requestUrl,
             suggestions: (payload.products ?? []).filter((product) => product.slug && product.name),
           });
         })
         .catch((error: Error) => {
-          if (error.name !== "AbortError") setResult({ requestUrl, suggestions: [] });
+          if (!controller.signal.aborted && error.name !== "AbortError") setResult({ requestUrl, suggestions: [] });
         });
     }, 180);
 

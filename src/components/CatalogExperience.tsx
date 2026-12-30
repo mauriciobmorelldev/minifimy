@@ -5,7 +5,7 @@ import { groupSizesByLabel } from "@/lib/catalog-taxonomy";
 import { parseProductAudience } from "@/lib/catalog-audience";
 import { BLACK_FRIDAY_INSTALLMENTS, formatBlackFridayPrice } from "@/lib/black-friday";
 import Image from "next/image";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { catalogUrl, facetValues, toggleFacet, type CatalogSelection } from "@/lib/catalog-facets";
 import { ProductCard } from "@/components/ProductCard";
@@ -58,37 +58,41 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
   const [isPending, startTransition] = useTransition();
   const routeCategory = pathname.startsWith("/catalogo/") ? pathname.split("/").filter(Boolean)[1] ?? "all" : "all";
   const scopedCategories = routeCategory === "all" ? [] : [routeCategory];
-  const [query, setQuery] = useState(searchParams.get("q") ?? "");
-  const [size, setSize] = useState(() => facetValues(searchParams.getAll("talle")));
-  const [color, setColor] = useState(() => facetValues(searchParams.getAll("color")));
-  const [priceRange, setPriceRange] = useState(searchParams.get("precio") ?? "all");
-  const [sort, setSort] = useState(searchParams.get("orden") ?? "featured");
+  const appliedQuery = searchParams.get("q") ?? "";
+  const [searchDraft, setSearchDraft] = useState({ applied: appliedQuery, text: appliedQuery });
+  if (searchDraft.applied !== appliedQuery) {
+    setSearchDraft({ applied: appliedQuery, text: appliedQuery });
+  }
+  const query = searchDraft.text;
+  const size = facetValues(searchParams.getAll("talle"));
+  const color = facetValues(searchParams.getAll("color"));
+  const priceRange = searchParams.get("precio") ?? "all";
+  const sort = searchParams.get("orden") ?? "featured";
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [searchActive, setSearchActive] = useState(false);
+  const searchFormRef = useRef<HTMLFormElement>(null);
   const suggestions = useProductSuggestions(query, searchActive, true);
 
   useEffect(() => {
-    setQuery(searchParams.get("q") ?? "");
-    setSize(facetValues(searchParams.getAll("talle")));
-    setColor(facetValues(searchParams.getAll("color")));
-    setPriceRange(searchParams.get("precio") ?? "all");
-    setSort(searchParams.get("orden") ?? "featured");
-  }, [routeCategory, searchParams]);
+    if (!searchActive) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!searchFormRef.current?.contains(event.target as Node)) setSearchActive(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [searchActive]);
 
-  const selection: CatalogSelection = { etapa: resolveCatalogAge(categories, scopedCategories, searchParams.get("etapa")), publico: parseProductAudience(searchParams.get("publico")), q: query, categoria: scopedCategories, talle: size, color, precio: priceRange, orden: sort };
+  const selection: CatalogSelection = { etapa: resolveCatalogAge(categories, scopedCategories, searchParams.get("etapa")), publico: parseProductAudience(searchParams.get("publico")), q: appliedQuery, categoria: scopedCategories, talle: size, color, precio: priceRange, orden: sort };
 
-  const navigate = (next: CatalogSelection, page = 1) => {
-    startTransition(() => router.push(catalogUrl(next, page), { scroll: false }));
+  const navigate = (next: CatalogSelection, page = 1, scrollToProducts = false) => {
+    const url = catalogUrl(next, page);
+    startTransition(() => router.push(scrollToProducts ? `${url}#catalog-products` : url, { scroll: scrollToProducts }));
   };
 
   const setFilter = (next: Partial<CatalogSelection>) => {
-    const updated = { ...selection, ...next };
-    setQuery(updated.q);
-    setSize(updated.talle);
-    setColor(updated.color);
-    setPriceRange(updated.precio);
-    setSort(updated.orden);
-    navigate(updated);
+    if (next.q !== undefined) setSearchDraft({ applied: appliedQuery, text: next.q });
+    setSearchActive(false);
+    navigate({ ...selection, ...next });
   };
 
   const priceMinLimit = Math.floor((filterOptions.price.min || 0) / 100) * 100;
@@ -96,11 +100,12 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
   const hasPriceSlider = priceMaxLimit > priceMinLimit;
   const priceStep = 1;
   const selectedPriceRange = parsePriceRange(priceRange, priceMinLimit, priceMaxLimit);
-  const [draftPriceRange, setDraftPriceRange] = useState(selectedPriceRange);
-
-  useEffect(() => {
-    setDraftPriceRange(selectedPriceRange);
-  }, [selectedPriceRange.min, selectedPriceRange.max, selectedPriceRange.isDefault]);
+  const priceDraftSource = `${priceRange}:${priceMinLimit}:${priceMaxLimit}`;
+  const [priceDraft, setPriceDraft] = useState({ source: priceDraftSource, range: selectedPriceRange });
+  if (priceDraft.source !== priceDraftSource) {
+    setPriceDraft({ source: priceDraftSource, range: selectedPriceRange });
+  }
+  const draftPriceRange = priceDraft.range;
 
   const priceFillLeft = hasPriceSlider ? ((draftPriceRange.min - priceMinLimit) / (priceMaxLimit - priceMinLimit)) * 100 : 0;
   const priceFillRight = hasPriceSlider ? 100 - ((draftPriceRange.max - priceMinLimit) / (priceMaxLimit - priceMinLimit)) * 100 : 0;
@@ -110,10 +115,10 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
     const numericValue = Number(value);
     if (!Number.isFinite(numericValue)) return;
 
-    setDraftPriceRange((current) => {
+    setPriceDraft(({ source, range: current }) => {
       const nextMin = edge === "min" ? Math.min(numericValue, current.max - priceStep) : current.min;
       const nextMax = edge === "max" ? Math.max(numericValue, current.min + priceStep) : current.max;
-      return { min: nextMin, max: nextMax, isDefault: nextMin === priceMinLimit && nextMax === priceMaxLimit };
+      return { source, range: { min: nextMin, max: nextMax, isDefault: nextMin === priceMinLimit && nextMax === priceMaxLimit } };
     });
   };
 
@@ -123,16 +128,18 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
 
   const selectedPriceName = !selectedPriceRange.isDefault ? `${formatPrice(selectedPriceRange.min)} - ${formatPrice(selectedPriceRange.max)}` : "";
   const activeFilters = [
-    ...(query ? [{ key: "q", label: query, remove: () => setFilter({ q: "" }) }] : []),
+    ...(appliedQuery ? [{ key: "q", label: appliedQuery, remove: () => setFilter({ q: "" }) }] : []),
     ...groupSizesByLabel(size).map(({ label, values }) => ({ key: `size-${label}`, label, remove: () => setFilter({ talle: size.filter((value) => !values.includes(value)) }) })),
     ...color.map((value) => ({ key: `color-${value}`, label: value, remove: () => setFilter({ color: toggleFacet(color, value) }) })),
-    ...(selectedPriceName ? [{ key: "price", label: selectedPriceName, remove: () => setFilter({ precio: "all" }) }] : []),
+    ...(priceRange !== "all" ? [{ key: "price", label: selectedPriceName || "Precio", remove: () => setFilter({ precio: "all" }) }] : []),
   ];
   const paginatedProducts = products;
 
   const goToPage = (nextPage: number) => {
     const boundedPage = Math.min(Math.max(nextPage, 1), totalPages);
-    navigate(selection, boundedPage);
+    if (isPending || boundedPage === currentPage) return;
+    setMobileFiltersOpen(false);
+    navigate(selection, boundedPage, true);
   };
 
   const resetFilters = () => {
@@ -154,8 +161,8 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
       </div>
 
       <section className="relative mx-auto max-w-7xl px-4 md:px-6">
-        <ScrollReveal>
-          <div data-storefront-promos={campaignBanner && !campaignBanner.active ? true : undefined} className={campaignBanner ? `${styles.banner} ${campaignStyles.campaignSurface}` : "catalog-hero relative overflow-hidden rounded-[1.8rem] bg-[#efe4d0] px-4 py-6 shadow-soft md:rounded-[2.4rem] md:px-10 md:py-12"}>
+        <ScrollReveal className="relative z-20">
+          <div data-storefront-promos={campaignBanner && !campaignBanner.active ? true : undefined} className={campaignBanner ? `${styles.banner} ${campaignStyles.campaignSurface}` : "catalog-hero relative rounded-[1.8rem] bg-[#efe4d0] px-4 py-6 shadow-soft md:rounded-[2.4rem] md:px-10 md:py-12"}>
             {campaignPhoto && (
               <div className={styles.photo}>
                 <Image src={campaignPhoto} alt="" fill sizes="(min-width: 768px) 760px, 360px" />
@@ -190,10 +197,14 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
 
                 <div className="mt-6 grid gap-3 sm:grid-cols-[1fr_auto] md:mt-7">
                   <form
+                    ref={searchFormRef}
                     className="relative block"
                     onFocusCapture={() => setSearchActive(true)}
                     onBlurCapture={(event) => {
-                      if (!event.currentTarget.contains(event.relatedTarget as Node)) setSearchActive(false);
+                      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setSearchActive(false);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") setSearchActive(false);
                     }}
                     onSubmit={(event) => {
                       event.preventDefault();
@@ -203,12 +214,18 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
                     <span className="material-symbols-outlined pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary">search</span>
                     <input
                       value={query}
-                      onChange={(event) => setQuery(event.target.value)}
+                      aria-label="Buscar en el catálogo"
+                      onClick={() => setSearchActive(true)}
+                      onChange={(event) => {
+                        setSearchDraft({ applied: appliedQuery, text: event.target.value });
+                        setSearchActive(true);
+                      }}
                       placeholder="Buscar body, ajuar, manta, regalo..."
                       className="h-12 w-full rounded-full bg-white/88 pl-11 pr-24 text-sm font-medium text-on-surface shadow-soft outline-none ring-1 ring-white/60 transition focus:ring-2 focus:ring-primary/30 md:h-14 md:pl-12 md:pr-28"
                     />
                     <button
                       type="submit"
+                      disabled={isPending}
                       className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-primary px-4 py-2 text-xs font-extrabold text-on-primary shadow-soft transition hover:bg-secondary md:right-2 md:px-5 md:py-2.5"
                       aria-label="Buscar productos"
                     >
@@ -218,11 +235,12 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
                       suggestions={suggestions}
                       query={query}
                       onSelect={() => setSearchActive(false)}
-                      className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-30 bg-white shadow-lift"
+                      className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-30 shadow-lift"
                     />
                   </form>
                   <select
                     value={sort}
+                    disabled={isPending}
                     onChange={(event) => setFilter({ orden: event.target.value })}
                     className="h-12 rounded-full bg-white/88 px-4 text-sm font-bold text-primary shadow-soft outline-none ring-1 ring-white/60 md:h-14 md:px-5"
                     aria-label="Ordenar productos"
@@ -428,7 +446,7 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
             </fieldset>
           </aside>
 
-          <section id="catalog-products" className="scroll-mt-28" aria-busy={isPending}>
+          <section id="catalog-products" className="scroll-mt-32 lg:scroll-mt-56" aria-busy={isPending}>
             <p role="status" className="mb-2 text-sm font-semibold text-primary">{isPending ? "Actualizando productos…" : ""}</p>
             <div className="mb-5 flex flex-col justify-between gap-3 rounded-[1.35rem] bg-white/66 px-4 py-3 shadow-soft sm:flex-row sm:items-center md:mb-6 md:rounded-[1.6rem] md:px-5 md:py-4">
               <div>
@@ -468,7 +486,7 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
                     <button
                       type="button"
                       onClick={() => goToPage(currentPage - 1)}
-                      disabled={currentPage === 1}
+                      disabled={isPending || currentPage === 1}
                       className="rounded-full bg-white px-4 py-2 text-sm font-bold text-primary shadow-soft disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Anterior
@@ -477,6 +495,7 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
                       <button
                         key={pageNumber}
                         type="button"
+                        disabled={isPending}
                         onClick={() => goToPage(pageNumber)}
                         className={`h-10 w-10 rounded-full text-sm font-extrabold shadow-soft ${pageNumber === currentPage ? "bg-primary text-on-primary" : "bg-white text-primary"}`}
                         aria-current={pageNumber === currentPage ? "page" : undefined}
@@ -487,7 +506,7 @@ export function CatalogExperience({ products, categories, filterOptions, totalPr
                     <button
                       type="button"
                       onClick={() => goToPage(currentPage + 1)}
-                      disabled={currentPage === totalPages}
+                      disabled={isPending || currentPage === totalPages}
                       className="rounded-full bg-white px-4 py-2 text-sm font-bold text-primary shadow-soft disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Siguiente
